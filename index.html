@@ -951,7 +951,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v42";
+const APP_VERSION="v43";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1267,7 +1267,7 @@ function DemoBackend(){
     async tourBook(k,tour){data.tourSlots=data.tourSlots||{};data.tours=data.tours||[];if(data.tourSlots[k])throw new Error("taken");data.tourSlots[k]={at:tour.at};data.tours.push({id:k,...tour});this._tc()},
     async slotBlock(k,at){data.tourSlots=data.tourSlots||{};data.tourSlots[k]={at,blocked:true,by:coachName()};this._tc()},
     async slotOpen(k){if(data.tourSlots)delete data.tourSlots[k];this._tc()},
-    newId(){return "d"+Date.now()},
+    newId(){return "d"+Date.now()+Math.random().toString(36).slice(2,7)},
     newCurId(){return "c_d"+Date.now()+Math.floor(Math.random()*1000)},
     async createCurrent(id,d){data.current.push({...d,id,stars:{},notes:[],videos:[],reports:{},createdAt:Date.now()});change()},
     async createAthlete(id,d){data.settings.counter=(data.settings.counter||0)+1;data.athletes.push({...d,id,num:data.settings.counter,skills:{},notes:[],videos:[],createdAt:Date.now()});change()},
@@ -1844,7 +1844,7 @@ function vCurForm(){
 }
 async function saveReport(a,rep){try{await B.setField(a.id,["reports",myEmail()],{...rep,name:coachName(),at:Date.now()})}catch(e){toast("Couldn't save: "+e.message)}}
 /* import helpers for a current roster */
-const IMP_FIELDS_CUR=[["first","First name"],["last","Last name"],["full","Full name (if first/last are in one column)"],["dob","Date of birth"],["tier","Tier (Cheerstarz / Novice / Premier)"],["team","Current team (or Team 1)"],["team2","Team 2"],["team3","Team 3"],["pos","Position (base / flyer)"],["parentName","Parent name"],["parentPhone","Parent phone"],["parentEmail","Parent email"],["medical","Medical notes"]];
+const IMP_FIELDS_CUR=[["first","First name"],["last","Last name"],["full","Full name (if first/last are in one column)"],["dob","Date of birth"],["tier","Tier (Cheerstarz / Novice / Premier)"],["team","Current team (or Team 1)"],["team2","Team 2"],["team3","Team 3"],["pos","Position (base / flyer)"],["parentName","Parent name"],["parentPhone","Parent phone"],["parentEmail","Parent email"],["medical","Medical notes"],["photo","Photo link"]];
 function impTier(v){const t=String(v||"").toLowerCase();return /star|sport/.test(t)?"cheerstarz":/novice/.test(t)?"novice":/prem|elite|allstar/.test(t)?"premier":""}
 function impPos(v){const t=String(v||"").toLowerCase(),p=[];if(/fly/.test(t))p.push("Flyer");if(/main/.test(t))p.push("Main base");if(/second/.test(t))p.push("Secondary base");if(/back|spot/.test(t))p.push("Back spot");return p}
 const TEAM_ALIAS={"lady diamonds":"LD","baby boss girls":"Baby Boss","miss purrfect":"Miss Purrrfect","miss purfect":"Miss Purrrfect"};
@@ -2561,8 +2561,8 @@ function vPrint(){
 }
 
 /* ---------- Import from Jotform ---------- */
-const IMP_FIELDS=[["first","First name"],["last","Last name"],["full","Full name (if first/last are in one column)"],["dob","Date of birth"],["parentName","Parent name"],["parentPhone","Parent phone"],["parentEmail","Parent email"],["prevGym","Previous gym"],["experience","Experience"],["medical","Medical notes"],["type","Trying out for (cheer / dance)"]];
-const IMP_GUESS={first:/^(athlete\s*)?first|first\s*name|given/i,last:/^(athlete\s*)?last|last\s*name|surname|family/i,full:/^(athlete('s)?\s*)?(full\s*)?name$|athlete\s*name|child('s)?\s*name|dancer\s*name/i,dob:/birth|dob|bday/i,parentName:/parent|guardian|mother|father|contact\s*name/i,parentPhone:/phone|mobile|cell/i,parentEmail:/e-?mail/i,prevGym:/gym|studio|club|previous/i,experience:/experience|years/i,medical:/medical|allerg|injur|condition|health/i,type:/cheer|dance|program|trying|tryout\s*for|interested/i,tier:/tier|program|level\s*type/i,team:/team|squad/i,team2:/team\s*2|2nd\s*team|second\s*team/i,team3:/team\s*3|3rd\s*team|third\s*team/i,pos:/position|role/i};
+const IMP_FIELDS=[["first","First name"],["last","Last name"],["full","Full name (if first/last are in one column)"],["dob","Date of birth"],["parentName","Parent name"],["parentPhone","Parent phone"],["parentEmail","Parent email"],["prevGym","Previous gym"],["experience","Experience"],["medical","Medical notes"],["type","Trying out for (cheer / dance)"],["photo","Photo link"]];
+const IMP_GUESS={first:/^(athlete\s*)?first|first\s*name|given/i,last:/^(athlete\s*)?last|last\s*name|surname|family/i,full:/^(athlete('s)?\s*)?(full\s*)?name$|athlete\s*name|child('s)?\s*name|dancer\s*name/i,dob:/birth|dob|bday/i,parentName:/^(?!.*(phone|mobile|mail)).*(parent|guardian|mother|father|contact\s*name)/i,parentPhone:/phone|mobile|cell/i,parentEmail:/e-?mail/i,prevGym:/gym|studio|club|previous/i,experience:/experience|years/i,medical:/medical|allerg|injur|condition|health/i,type:/cheer|dance|program|trying|tryout\s*for|interested/i,tier:/tier|program|level\s*type/i,team:/team|squad/i,team2:/team\s*2|2nd\s*team|second\s*team/i,team3:/team\s*3|3rd\s*team|third\s*team/i,pos:/position|role/i,photo:/photo|headshot|picture|image/i};
 function impFields(){return S.impCur?IMP_FIELDS_CUR:IMP_FIELDS}
 function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
   if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -2586,13 +2586,17 @@ function impRows(){const I=S.imp;if(!I)return [];const col=k=>I.map[k]===""||I.m
       o.tier=impTier(g(r,"tier"))||(["premier","novice","cheerstarz"].find(t=>o.curTeams.some(x=>tierOfTeam(x.team)===t))||"")}
     else{o={first,last,dob,parentName:g(r,"parentName"),parentPhone:g(r,"parentPhone"),parentEmail:g(r,"parentEmail"),prevGym:g(r,"prevGym"),experience:g(r,"experience"),medical:g(r,"medical")};
       const ty=impType(g(r,"type"));if(ty)o.tryoutType=ty;}
+    {const ph=(g(r,"photo").match(/https?:\/\/\S+/)||[])[0];if(ph)o.photoURL=ph}
     const key=(first+"|"+last+"|"+dob).toLowerCase();
     if(I.cur){const nm=(first+" "+last).toLowerCase().replace(/\s+/g," ").trim();
       const ex=S.current.find(a=>((a.first||"")+" "+(a.last||"")).toLowerCase().replace(/\s+/g," ").trim()===nm&&(!a.dob||!dob||a.dob===dob));
       if(ex){const have=ex.curTeams||[];const add=o.curTeams.filter(t=>{const h=have.find(x=>x.team===t.team);return !h||(t.styles&&t.styles.join()!==(h.styles||[]).join())});
-        const fill=(!ex.dob&&dob)||["parentName","parentPhone","parentEmail"].some(k=>!ex[k]&&o[k]);
+        const fill=(!ex.dob&&dob)||["parentName","parentPhone","parentEmail","photoURL"].some(k=>!ex[k]&&o[k]);
         if(add.length||fill){o._merge=ex.id;o._add=add;o._fill=!add.length}else o._dup=true}}
-    else o._dup=S.athletes.some(a=>((a.first||"")+"|"+(a.last||"")+"|"+(a.dob||"")).toLowerCase()===key);
+    else{const nm=(first+" "+last).toLowerCase().replace(/\s+/g," ").trim();
+      const ex=S.athletes.find(a=>((a.first||"")+" "+(a.last||"")).toLowerCase().replace(/\s+/g," ").trim()===nm&&(!a.dob||!dob||a.dob===dob));
+      if(ex){const fill=(!ex.dob&&dob)||["parentName","parentPhone","parentEmail","prevGym","experience","photoURL"].some(k=>!ex[k]&&o[k]);
+        if(fill){o._merge=ex.id;o._add=[];o._fill=true}else o._dup=true}}
     o._badDob=g(r,"dob")!==""&&!dob;return o}).filter(o=>o.first&&o.first.split(/\s+/).length<=4&&(o.last||o.dob))}
 function recentCurImports(){const t=Date.now()-48*36e5;return S.current.filter(a=>(a.createdAt||0)>t&&!a.fromTryout&&!Object.keys(a.stars||{}).length&&!Object.keys(a.reports||{}).length&&!(a.videos||[]).length)}
 function undoCard(){if(!isDirector())return "";const l=recentCurImports();if(!l.length)return "";
@@ -2617,11 +2621,11 @@ function vImport(){
     ${impFields().map(([k,l])=>`<label for="imp-${k}">${l}</label>${opt(k)}`).join("")}
     <label for="imp-fmt">Date of birth format${I.fmt!=="auto"?` <span style="color:var(--ok)">· picked from your file</span>`:""}</label><select class="in" id="imp-fmt" data-impfmt="1">${[["auto","Work it out (Australian day/month first)"],["dmy","DD/MM/YYYY"],["mdy","MM/DD/YYYY (Jotform default)"]].map(([v,l])=>`<option value="${v}" ${I.fmt===v?"selected":""}>${l}</option>`).join("")}</select>
     <div class="sect">2. Check the preview</div>
-    <div class="impsum"><span class="ok">${fresh.length-merges} to add</span>${merges?`<span class="ok">${merges} already in the app, teams or details added</span>`:""}${dups?`<span>${dups} already in the app (skipped)</span>`:""}${noDob?`<span class="warn">${noDob} with no DOB</span>`:""}${bad?`<span class="warn">${bad} DOB${bad===1?"":"s"} not understood</span>`:""}</div>
+    <div class="impsum"><span class="ok">${fresh.length-merges} to add</span>${merges?`<span class="ok">${merges} already in the app, ${S.impCur?"teams or ":""}details added</span>`:""}${rows.some(r=>r.photoURL)?`<span>📷 ${rows.filter(r=>r.photoURL).length} with photos</span>`:""}${dups?`<span>${dups} already in the app (skipped)</span>`:""}${noDob?`<span class="warn">${noDob} with no DOB</span>`:""}${bad?`<span class="warn">${bad} DOB${bad===1?"":"s"} not understood</span>`:""}</div>
     <div class="cmp" style="margin:0 0 12px"><table class="imptab">${I.cur?`<tr><th>Name</th><th>DOB</th><th>Age ${ageYear()}</th><th>Tier</th><th>Team(s)</th><th>Position</th></tr>
       ${rows.slice(0,40).map(r=>`<tr class="${r._dup?"dup":""}"><td>${esc(r.first+" "+r.last)}${r._dup?" <small>(skip)</small>":r._merge?(r._fill?" <small>(add details)</small>":" <small>(add teams)</small>"):""}</td><td class="${r._badDob?"warnc":""}">${r.dob?fmtDob(r.dob):"–"}</td><td>${r.dob?divAge(r.dob):""}</td><td>${esc(curTierName(r.tier))}</td><td>${esc(curTeamsTxt(r,", "))}</td><td>${esc(posName(r))}</td></tr>`).join("")}`
       :`<tr><th>Name</th><th>DOB</th><th>Age ${ageYear()}</th><th>Parent</th><th>Phone</th><th>Trying out</th></tr>
-      ${rows.slice(0,40).map(r=>`<tr class="${r._dup?"dup":""}"><td>${esc(r.first+" "+r.last)}${r._dup?" <small>(skip)</small>":""}</td><td class="${r._badDob?"warnc":""}">${r.dob?fmtDob(r.dob):"–"}</td><td>${r.dob?divAge(r.dob):""}</td><td>${esc(r.parentName)}</td><td>${esc(r.parentPhone)}</td><td>${esc(TYPE_LABEL[r.tryoutType]||"")}</td></tr>`).join("")}`}</table>
+      ${rows.slice(0,40).map(r=>`<tr class="${r._dup?"dup":""}"><td>${esc(r.first+" "+r.last)}${r._dup?" <small>(skip)</small>":r._merge?" <small>(add details)</small>":""}${r.photoURL?" 📷":""}</td><td class="${r._badDob?"warnc":""}">${r.dob?fmtDob(r.dob):"–"}</td><td>${r.dob?divAge(r.dob):""}</td><td>${esc(r.parentName)}</td><td>${esc(r.parentPhone)}</td><td>${esc(TYPE_LABEL[r.tryoutType]||"")}</td></tr>`).join("")}`}</table>
       ${rows.length>40?`<p class="help" style="padding:6px">…and ${rows.length-40} more</p>`:""}</div>
     <button class="btn" data-act="impRun" ${fresh.length?"":"disabled"}>${merges?`Import (${fresh.length-merges} new, ${merges} updated)`:`Import ${fresh.length} athlete${fresh.length===1?"":"s"}`}</button>
     <button class="linkbtn" data-act="impReset">Choose a different file</button></div>`;
@@ -3114,10 +3118,13 @@ const actions={
     if(!await ask(nMerge?`Add ${nNew} new athlete${nNew===1?"":"s"} and add teams to ${nMerge} athlete${nMerge===1?"":"s"} already in the app?`:`Add ${list.length} athlete${list.length===1?"":"s"} to the app?`,"Import"))return;
     I.busy=true;I.total=list.length;I.done=0;render();let fail=0;
     let cn=nextCnum();
-    for(const r of list){if(r._merge){const ex=find(r._merge);try{if(ex){const cur=(ex.curTeams||[]).map(t=>{const n=r._add.find(x=>x.team===t.team);return n?{...t,...n}:t});r._add.forEach(n=>{if(!cur.some(t=>t.team===n.team))cur.push(n)});
+    for(const r of list){if(r._merge&&!I.cur){const ex=find(r._merge);try{if(ex){const patch={};
+          if(!ex.dob&&r.dob)patch.dob=r.dob;["parentName","parentPhone","parentEmail","prevGym","experience","photoURL"].forEach(k=>{if(!ex[k]&&r[k])patch[k]=r[k]});
+          if(Object.keys(patch).length)await B.updateAthlete(ex.id,patch)}}catch(e){fail++}I.done++;continue}
+      if(r._merge){const ex=find(r._merge);try{if(ex){const cur=(ex.curTeams||[]).map(t=>{const n=r._add.find(x=>x.team===t.team);return n?{...t,...n}:t});r._add.forEach(n=>{if(!cur.some(t=>t.team===n.team))cur.push(n)});
           const ds=new Set([...discsOf(ex),...cur.map(t=>(curTeamInfo(t.team)||{}).d).filter(Boolean)]);
           const patch={curTeams:cur,tryoutType:ds.has("dance")&&ds.has("cheer")?"both":ds.has("dance")?"dance":"cheer"};
-          if(!ex.dob&&r.dob)patch.dob=r.dob;["parentName","parentPhone","parentEmail"].forEach(k=>{if(!ex[k]&&r[k])patch[k]=r[k]});
+          if(!ex.dob&&r.dob)patch.dob=r.dob;["parentName","parentPhone","parentEmail","photoURL"].forEach(k=>{if(!ex[k]&&r[k])patch[k]=r[k]});
           await B.updateAthlete(ex.id,patch)}}catch(e){fail++}I.done++;continue}
       const d={...r};delete d._dup;delete d._badDob;delete d._merge;delete d._add;d.cnum=cn++;d.pcode=genPcode();try{if(I.cur){await B.createCurrent(B.newCurId(),d)}else await B.createAthlete(B.newId(),d)}catch(e){fail++}I.done++;const el=document.querySelector(".empty");if(el)render()}
     const wasCur=I.cur;S.imp=null;S.impCur=false;toast(fail?`Imported ${list.length-fail}. ${fail} failed, try again.`:list.some(r=>r._merge)?`Done: ${list.filter(r=>!r._merge).length} added, ${list.filter(r=>r._merge).length} updated ✦`:`Imported ${list.length} athletes ✦`);
