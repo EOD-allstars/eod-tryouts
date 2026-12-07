@@ -869,7 +869,8 @@ input[type=date].in{min-height:46px;min-width:0;-webkit-appearance:none;appearan
   .skillcols{columns:3}
   .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 }
-.undolist{max-height:50vh;overflow:auto;border:1px solid var(--line,#e5e5e5);border-radius:10px}.undolist label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line,#eee)}.undolist span{display:flex;flex-direction:column}.undolist small{color:#888;font-size:12px}.impwarn{background:#fff6e5;border:1px solid #f0c36d;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4}.impwarn .btn{margin-top:10px}
+.undolist{max-height:50vh;overflow:auto;border:1px solid var(--line,#e5e5e5);border-radius:10px}.undolist label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line,#eee)}.undolist span{display:flex;flex-direction:column}.undolist small{color:#888;font-size:12px}.undolist label.cwork{background:#fff6e5}.undolist label.cwork small{color:#a15c00;font-weight:700}
+.impwarn{background:#fff6e5;border:1px solid #f0c36d;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4}.impwarn .btn{margin-top:10px}
 .tourban{display:flex;align-items:center;gap:12px;width:calc(100% - 36px);margin:0 18px 12px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow);text-align:left}
 .tourban .ti{font-size:20px}.tourban .tt{flex:1;min-width:0}.tourban b{display:block;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:12px;letter-spacing:.04em}
 .tourban small{color:var(--mut);font-size:12px}.tourban i{font-style:normal;background:var(--pink);color:#fff;font-weight:800;font-size:11px;border-radius:20px;padding:3px 9px}.tourban .ta{color:var(--mut);font-size:20px}
@@ -950,7 +951,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v41";
+const APP_VERSION="v42";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2454,6 +2455,27 @@ function tourNewHtml(){const now=sydParts(Date.now()),opts=[];
     <label>Notes</label><input class="in" id="tn-notes">
     <button class="btn" data-act="tourNewGo">Add tour</button></div>`}
 
+/* ---------- bulk remove tryout athletes ---------- */
+function workOf(a){const w=[],has=o=>o&&typeof o==="object"&&Object.values(o).some(v=>v!==null&&v!==false&&v!==""&&!(typeof v==="object"&&!Object.keys(v||{}).length));
+  if((a.videos||[]).length)w.push(`${a.videos.length} video${a.videos.length===1?"":"s"}`);
+  if(has(a.skills)||has(a.ticks)||has(a.tech)||has(a.stars))w.push("skill ticks or ratings");
+  if(a.cheerAssessNotes||a.cheerSkillNotes||a.danceAssessNotes||has(a.danceSkills))w.push("assessment notes");
+  if((a.notes||[]).length)w.push("notes");
+  if(discsOf(a).some(d=>plist(a,d).length)||["cheer","dance"].some(d=>plist(a,d).length))w.push("team suggestions");
+  return w}
+function cleanHtml(){const C=S.clean||{};
+  const nums=String(C.q||"").split(/[^0-9]+/).filter(Boolean).map(Number);
+  const found=nums.map(n=>({n,a:S.athletes.find(a=>+a.num===n)}));
+  const miss=found.filter(x=>!x.a).map(x=>"#"+x.n);
+  const list=found.filter(x=>x.a);
+  return `<div class="mhead"><h3 style="margin:0">Remove tryout athletes</h3><button class="icon" data-act="closeModal" aria-label="Close">✕</button></div>
+  <p class="help" style="margin:0 0 8px">Paste tryout numbers (for example 12, 13, 14). Anyone with videos, ticks, notes or team suggestions can't be ticked, so no assessment work is lost.</p>
+  <textarea class="in" id="clean-q" rows="3" placeholder="12, 13, 14, 17…">${esc(C.q||"")}</textarea>
+  <button class="btn ghost" data-act="cleanCheck" style="margin:8px 0 10px">Check these numbers</button>
+  ${list.length?`<label class="tgl" style="margin:0 0 6px"><input type="checkbox" id="cleanAll" checked> Select all without assessment work</label>
+  <div class="undolist">${list.map(({n,a})=>{const w=workOf(a);return `<label class="${w.length?"cwork":""}"><input type="checkbox" class="cleanck" value="${a.id}" ${w.length?"disabled":"checked"}><span><b>#${n} ${esc(fullName(a))}</b><small>${w.length?"Keep: has "+esc(w.join(", ")):`${esc(STATUS_LABEL[statusOf(a)]||"")}${a.photoURL?" · has a photo":""}`}</small></span></label>`}).join("")}</div>
+  ${miss.length?`<p class="help" style="margin:8px 0 0">Not found: ${esc(miss.join(", "))}</p>`:""}
+  <button class="btn" data-act="cleanGo" style="background:var(--bad);margin-top:12px">Remove selected</button>`:nums.length?`<p class="help">None of those numbers are in the tryout list.</p>`:""}`}
 function vHub(){
   const me=myEmail(),all=S.athletes;
   const cnt=k=>all.filter(a=>statusOf(a)===k).length;
@@ -2493,7 +2515,7 @@ function vHub(){
     <div class="hsec"><h3>Tools</h3><div class="htools">
       <button class="tool" data-act="go" data-v="board">▦ Teams board</button><button class="tool" data-act="go" data-v="import">⬆ Import athletes</button>
       <button class="tool" data-act="go" data-v="print">🖨 Print list</button><button class="tool" data-act="exportTryBtn">⬇ Export tryouts</button>
-      <button class="tool" data-act="exportCurBtn">⬇ Export current</button>${isDirector()?`<button class="tool" data-act="rollGo">🔁 Season rollover</button>`:""}</div></div>
+      <button class="tool" data-act="exportCurBtn">⬇ Export current</button><button class="tool" data-act="cleanOpen">🧹 Remove athletes</button>${isDirector()?`<button class="tool" data-act="rollGo">🔁 Season rollover</button>`:""}</div></div>
   </div>`;
 }
 
@@ -2821,6 +2843,13 @@ const actions={
   caBack(){const c=caState();c.started=false;caSave();render()},
   caOpen(el){go("profile",{id:el.dataset.id,tab:isCur(find(el.dataset.id))?"cassess":"skills",lvl:null,fromClass:true})},
   impCur(){S.imp=null;S.impCur=true;go("import")},
+  cleanOpen(){if(!isAdmin())return;S.clean={q:""};openModal(cleanHtml(),{cls:"wide"})},
+  cleanCheck(){const q=document.getElementById("clean-q");S.clean={q:q?q.value:""};openModal(cleanHtml(),{cls:"wide"})},
+  async cleanGo(){const ids=[...document.querySelectorAll(".cleanck:checked:not(:disabled)")].map(x=>x.value);if(!ids.length)return toast("Nothing selected");
+    const list=ids.map(find).filter(a=>a&&!workOf(a).length);
+    if(!await ask(`Remove ${list.length} athlete${list.length===1?"":"s"} from the tryout list? This deletes their profiles for good.`,"Remove"))return;
+    let fail=0;for(const a of list){try{await B.deleteAthlete(a)}catch(e){fail++}}
+    S.clean=null;toast(fail?`Removed ${list.length-fail}. ${fail} failed.`:`Removed ${list.length} athletes`);render()},
   ttab(el){S.ttab=el.dataset.v;render()},
   async tourCopy(){try{await navigator.clipboard.writeText(TOUR_URL);toast("Booking link copied")}catch(e){openModal(`<div class="mhead"><h3 style="margin:0">Booking link</h3><button class="icon" data-act="closeModal" aria-label="Close">✕</button></div><input class="in" readonly value="${TOUR_URL}" onfocus="this.select()">`)}},
   async tourStatus(el){const t=(S.tours||[]).find(x=>x.id===el.dataset.id);if(!t)return;const v=t.status===el.dataset.v?"booked":el.dataset.v;
@@ -3207,6 +3236,7 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="sortSel"){S.sort=t.value;render();return}
   if(t.id==="undoAll"){document.querySelectorAll(".undock").forEach(x=>x.checked=t.checked);return}
+  if(t.id==="cleanAll"){document.querySelectorAll(".cleanck:not(:disabled)").forEach(x=>x.checked=t.checked);return}
   if(t.id==="boardEmpty"){S.boardEmpty=t.checked;render();return}
   if(t.classList&&t.classList.contains("rck")&&t.checked&&(t.dataset.r==="tumbler"||t.dataset.r==="nontumbler")){const o=t.closest("tr").querySelector(`.rck[data-r="${t.dataset.r==="tumbler"?"nontumbler":"tumbler"}"]`);if(o)o.checked=false;return}
   if(t.dataset&&t.dataset.imp&&S.imp){S.imp.map[t.dataset.imp]=t.value;render();return}
