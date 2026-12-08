@@ -136,10 +136,14 @@ button{background:none;border:0;cursor:pointer}
 #stcam{width:100%;height:100%;object-fit:cover;display:block}
 .stnocam{position:absolute;inset:0;display:grid;place-items:center;color:#bbb;font-size:13px;text-align:center;padding:20px}
 .strec{position:absolute;top:10px;left:10px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
-.stnow{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px}
-.stsk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}
-.stsk b{font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:18px}
-.stsk span{font-size:12px;color:var(--mut);font-weight:700}
+.stnow{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(214,64,154,.92);color:#fff;border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:10px}
+.stnow .sav{width:46px;height:46px;border-radius:50%;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;border:2px solid #fff}
+.stnow .sav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stnow small{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.85}
+.stnow b{display:block;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:21px;line-height:1.05}
+.stsk{display:flex;flex-direction:column;gap:2px;margin:0 0 10px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px}
+.stsk b{font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:26px;line-height:1.05}
+.stsk span{font-size:12px;color:#d9d2dc;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 .stchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
 .stchips button{flex:none;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .stchips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.stchips button.dn{background:#e7f6ee;border-color:#bfe6cf}
@@ -150,7 +154,7 @@ button{background:none;border:0;cursor:pointer}
 .stmain{display:flex;gap:8px;margin:8px 0}.stmain .btn{flex:1}
 .stl{background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .str{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
-.str:last-child{border-bottom:0}.str.now{background:var(--pinkpale);box-shadow:inset 4px 0 0 var(--pink)}.str.out{opacity:.45}
+.str:last-child{border-bottom:0}.str.now{background:var(--pink);color:#fff}.str.now small{color:#fde7f3!important}.str.now .st.q{color:#fff!important}.str.now .nm b{font-size:16px}.str.out{opacity:.45}
 .str .sav{width:34px;height:34px;border-radius:50%;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px}
 .str .sav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .str .nm{flex:1;min-width:0}.str .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.str .nm small{font-size:11px;color:var(--mut)}
@@ -1039,7 +1043,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v48";
+const APP_VERSION="v51";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1221,7 +1225,7 @@ const LADDER={
 function ldCat(stn){const L=LADDER[stn],c=cats().find(c=>L.cat.test(c.cat));return c?c.cat:L.def}
 function ldLvl(l){return l==null?"":l<1?"Base":"Level "+l}
 function stSeq(stn,start){const L=LADDER[stn],cat=ldCat(stn);
-  return L.levels.filter(([l])=>l==null||l>=start).flatMap(([l,names])=>names.map(n=>({key:cat+"|"+n,name:n,level:l})))}
+  return L.levels.filter(([l])=>l==null||l>=start).flatMap(([l,names])=>names.map(n=>({key:cat+"|"+n,name:n,level:l,cat,score:!!L.jumps})))}
 function ldRes(a,k){return (a.ladder||{})[k]||null}
 const RES={landed:["Landed","r-landed"],spot:["With spot","r-spot"],notyet:["Not yet","r-notyet"],skip:["Skip","r-skip"],score:["","r-score"]};
 function resTxt(r){return !r?"":r.r==="score"?String(r.v):RES[r.r]?RES[r.r][0]:""}
@@ -2130,6 +2134,7 @@ function caPool(){const c=caState();
   return base.filter(a=>gaMatch(a,c.q)).sort((x,y)=>gaMode()==="tryout"?(x.num||0)-(y.num||0):(x.first||"").localeCompare(y.first||""))}
 function caTCats(){return cats().filter(c=>c.items.some(i=>i.level)).map(c=>c.cat)}
 function caOCats(){return cats().filter(c=>c.items.length&&!c.items.some(i=>i.level)).map(c=>c.cat)}
+function caLineOk(){return caState().ids.length&&caCols().some(g=>g.items.some(i=>!i.dance))}
 function caCols(){const c=caState(),cs=c.cats||caTCats(),out=[];
   c.levels.slice().sort((x,y)=>x-y).forEach(l=>cats().filter(k=>cs.includes(k.cat)).forEach(k=>{const it=k.items.filter(i=>i.level===l);if(it.length)out.push({h:`${k.cat} · ${lvlName(l)}`,items:it.map(i=>({key:i.key,name:i.name}))})}));
   (c.other||[]).forEach(n=>{const k=cats().find(x=>x.cat===n);if(k&&k.items.length)out.push({h:n,items:k.items.map(i=>({key:i.key,name:i.name}))})});
@@ -2156,7 +2161,7 @@ function vClassSetup(){
     :`<div class="chips fchips">${[["","All current"],...CUR_TIERS.map(t=>[t.id,t.name])].map(([v,l])=>`<button class="chip ${c.tier===v?"on":""}" data-act="caTier" data-v="${v}">${esc(l)}</button>`).join("")}</div>
       ${teams.length?`<div class="chips fchips">${teams.map(t=>`<button class="chip ${c.team===t?"on":""}" data-act="caTeam" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}`}
     <input class="in" id="ca-q" placeholder="🔍  Search athlete names${tr?" or tryout #":" or codes"}" value="${esc(c.q)}" data-keep autocomplete="off" style="margin-bottom:8px">
-    <div class="calist-h"><span>${sel.length} selected</span><span><button data-act="caAll">Select all shown</button> · <button data-act="caNone">Clear</button></span></div>
+    <div class="calist-h"><span>${sel.length} selected</span><span><button data-act="caAll">${!tr&&c.team?"Select whole team":"Select all shown"}</button> · <button data-act="caNone">Clear</button></span></div>
     <div class="calist">${pool.map(a=>{const on=sel.includes(a.id);return `<button class="capr" data-act="caPick" data-id="${a.id}">${thumb(a,34)}<span class="bn"><b>${esc(fullName(a))}</b><small>${aCode(a)?aCode(a)+" · ":""}${a.dob?divAge(a.dob)+" · ":""}${esc(gaSub(a))}</small></span><i class="cbx ${on?"on":""}">${on?"✓":""}</i></button>`}).join("")||`<p class="help" style="margin:10px 0;text-align:center">No athletes match.</p>`}</div>
     <div class="sect">2. What are you assessing?</div>
     <div class="ftier">Tumbling levels</div>
@@ -2186,6 +2191,7 @@ function vClass(){
   return `<div class="catop"><button class="icon" data-act="caBack" aria-label="Back">‹</button><div class="catt"><h2>${esc(c.name||title||"Group")}</h2><small>${c.name?esc(title)+" · ":""}${list.length} athlete${list.length===1?"":"s"} · saves as you go</small></div>
     <button class="btn ghost caadd" data-act="gaAdd">＋ Athletes</button>
     <input class="search casearch" id="ca-gq" placeholder="🔍  Find athlete" value="${esc(c.gq)}" data-keep autocomplete="off"></div>
+  <button class="btn" data-act="gaLine" style="display:block;width:calc(100% - 28px);margin:0 auto 10px;max-width:520px">● Film the line</button>
   <div class="cawrap"><table class="catab">
     <thead><tr><th class="nm" rowspan="2">Athlete</th>${cols.map(g=>`<th class="grp" colspan="${g.items.length}">${esc(g.h)}</th>`).join("")}</tr>
       <tr>${items.map(i=>`<th class="sk2">${esc(i.name)}</th>`).join("")}</tr></thead>
@@ -2195,37 +2201,39 @@ function vClass(){
   </table></div>
   <p class="help" style="text-align:center;margin:10px 20px 0">Tap the box to tick. 🎥 films it and lets you score. Tap score to give a tech score without filming.${cols.some(g=>g.items.some(i=>i.dance))?" Dance boxes cycle Beginner, Intermediate, Advanced.":""} Tap a name for their profile.</p>`}
 function stSess(){const x=allSessions().find(z=>z.key===(S.st&&S.st.sess));return x}
-function stState(){const st=S.st,x=stSess();if(!st||!x)return null;
-  const seq=stSeq(st.stn,LADDER[st.stn].jumps?null:pgStart(x,st.g));const sk=seq[Math.min(st.si,seq.length-1)];
-  let grp=sessMembers(x,st.g);const anyCk=x.list.some(a=>ckOf(a,x));if(anyCk)grp=grp.filter(a=>ckOf(a,x));
-  const start=LADDER[st.stn].jumps?null:pgStart(x,st.g);
-  let prev=null;if(sk&&sk.level!=null&&sk.level>start){const lv=LADDER[st.stn].levels.map(l=>l[0]);prev=lv[lv.indexOf(sk.level)-1]}
-  const prevKeys=prev==null?[]:seq.filter(z=>z.level===prev).map(z=>z.key);
-  const elig=a=>st.extra.includes(a.id)||prevKeys.every(k=>{const r=ldRes(a,k);return r&&(r.r==="landed"||r.r==="spot")});
+function stState(){const st=S.st;if(!st)return null;let x=null,seq,grp,anyCk=false,title,sub;
+  if(st.src==="ga"){seq=st.seq;grp=st.ids.map(find).filter(Boolean);title=st.title;sub=`Group assessment · ${grp.length} athlete${grp.length===1?"":"s"} · saves as you go`}
+  else{x=stSess();if(!x)return null;seq=stSeq(st.stn,LADDER[st.stn].jumps?null:pgStart(x,st.g));grp=sessMembers(x,st.g);anyCk=x.list.some(a=>ckOf(a,x));if(anyCk)grp=grp.filter(a=>ckOf(a,x));
+    title=LADDER[st.stn].name;sub=`${x.label} · ${pgLabel(x,st.g)} · saves as you go`}
+  const sk=seq[Math.min(st.si,seq.length-1)];
+  const lvls=sk&&sk.level!=null?[...new Set(seq.filter(z=>z.cat===sk.cat&&z.level!=null).map(z=>z.level))].sort((a,b)=>a-b):[];
+  const li=sk?lvls.indexOf(sk.level):-1,prev=li>0?lvls[li-1]:null;
+  const prevKeys=prev==null?[]:seq.filter(z=>z.cat===sk.cat&&z.level===prev).map(z=>z.key);
+  const elig=a=>st.extra.includes(a.id)||prevKeys.every(k=>{const r=ldRes(a,k);return (r&&(r.r==="landed"||r.r==="spot"))||(st.src==="ga"&&tickOf(a,k))});
   const rows=grp.map(a=>({a,ok:elig(a),done:st.done.includes(a.id),res:sk?ldRes(a,sk.key):null}));
   const pending=rows.filter(r=>r.ok&&!r.done);
-  return {x,seq,sk,rows,pending,anyCk,jumps:!!LADDER[st.stn].jumps}}
+  return {x,seq,sk,rows,pending,anyCk,jumps:!!(sk&&sk.score),title,sub}}
 function stAvatar(a){return `<span class="sav ${grad(a)}">${esc(initials(a))}${a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</span>`}
 function vStation(){const st=S.st,z=stState();if(!z)return `<div class="stwrap"><div class="empty">This station isn't set up. <button class="btn" data-act="stExit">Back</button></div></div>`;
-  const {x,seq,sk,rows,pending,jumps}=z;const fin=st.si>=seq.length;
+  const {seq,sk,rows,pending,jumps,title,sub}=z;const fin=st.si>=seq.length;
   const now=st.now&&rows.find(r=>r.a.id===st.now)?st.now:(pending[0]&&pending[0].a.id)||null;st.now=now;
   const nowA=now?find(now):null;
   const up=S.stUp.length?`<div class="stup">Uploading ${S.stUp.length} round${S.stUp.length===1?"":"s"} · ${Math.round(S.stUp.reduce((t,u)=>t+u.pct,0)/S.stUp.length)}% · keep the app open<div class="bar"><i style="width:${S.stUp.reduce((t,u)=>t+u.pct,0)/S.stUp.length}%"></i></div></div>`:"";
-  const chips=`<div class="stchips">${seq.map((q,i)=>`<button class="${i===st.si?"on":""} ${i<st.si?"dn":""}" data-act="stGoSkill" data-v="${i}">${q.level!=null&&(i===0||seq[i-1].level!==q.level)?esc(ldLvl(q.level))+": ":""}${esc(q.name)}</button>`).join("")}</div>`;
+  const chips=`<div class="stchips">${seq.map((q,i)=>`<button class="${i===st.si?"on":""} ${i<st.si?"dn":""}" data-act="stGoSkill" data-v="${i}">${q.level!=null&&(i===0||seq[i-1].level!==q.level||seq[i-1].cat!==q.cat)?esc((st.src==="ga"?q.cat.replace(/ tumbling/i,"")+" ":"")+ldLvl(q.level))+": ":""}${esc(q.name)}</button>`).join("")}</div>`;
   const cam=`<div class="stcamw"><video id="stcam" autoplay muted playsinline></video>${S.stream?"":`<div class="stnocam">${st.camErr?esc(st.camErr):"Camera starts when you press Start round"}</div>`}
-    ${st.rec?`<span class="strec">● REC <span id="sttime">0:00</span></span>`:""}${nowA&&!fin?`<div class="stnow">${st.rec?"Now":"First up"}: <b>${esc(fullName(nowA))}</b>${nowA.num?" #"+nowA.num:""}</div>`:""}</div>`;
+    ${st.rec?`<span class="strec">● REC <span id="sttime">0:00</span></span>`:""}${nowA&&!fin?`<div class="stnow">${stAvatar(nowA)}<div><small>${st.rec?"Now filming":"First up"}${nowA.num?" · #"+nowA.num:""}</small><b>${esc(fullName(nowA))}</b></div></div>`:""}</div>`;
   const list=`<div class="stl">${rows.map(r=>{const a=r.a,isNow=r.a.id===now&&!fin;
       const stt=r.done&&r.res?`<span class="st ${RES[r.res.r]?RES[r.res.r][1]:""}">${esc(resTxt(r.res))}</span>`:isNow?`<span class="st q" style="color:var(--pink)">${st.rec?"Going now":"First up"}</span>`:!r.ok?`<span class="st q">Tap for bonus try</span>`:r.res?`<span class="st q">Last: ${esc(resTxt(r.res))}</span>`:`<span class="st q">Waiting</span>`;
       return `<button class="str ${isNow?"now":""} ${r.ok?"":"out"}" data-act="stPickA" data-id="${a.id}">${stAvatar(a)}<span class="nm"><b>${esc(fullName(a))}</b><small>${a.num?"#"+a.num:isCur(a)?"Current athlete":""}</small></span>${stt}</button>`}).join("")||`<div class="empty" style="margin:12px">${z.anyCk?"No one in this group is checked in yet.":"No athletes in this group."}</div>`}</div>`;
   const resB=jumps?`<div class="stres j">${[1,2,3,4,5].map(n=>`<button class="r-score" data-act="stRes" data-r="score" data-v="${n}">${n}</button>`).join("")}<button class="r-skip" data-act="stRes" data-r="skip">Skip</button></div>`
     :`<div class="stres">${["landed","spot","notyet","skip"].map(r=>`<button class="${RES[r][1]}" data-act="stRes" data-r="${r}">${RES[r][0]}</button>`).join("")}</div>`;
-  const body=fin?`<div class="empty" style="margin:12px 0"><b>Station complete</b>Every skill on the ladder is done for this group.</div><div class="stmain"><button class="btn" data-act="stExit">Finish</button></div>`
-    :`<div class="stsk"><b>${esc(sk.name)}</b><span>${sk.level!=null?esc(ldLvl(sk.level))+" · ":""}${rows.filter(r=>r.done).length}/${rows.filter(r=>r.ok).length} done</span></div>
-      ${st.rec?resB+`<div class="stmain"><button class="btn ghost" data-act="stStop">■ End round</button></div>`
+  const skB=fin?"":`<div class="stsk"><span>${st.src==="ga"?esc(sk.cat)+" · ":""}${sk.level!=null?esc(ldLvl(sk.level))+" · ":""}${rows.filter(r=>r.done).length}/${rows.filter(r=>r.ok).length} done</span><b>${esc(sk.name)}</b></div>`;
+  const body=fin?`<div class="empty" style="margin:12px 0"><b>${st.src==="ga"?"All skills done":"Station complete"}</b>Every skill ${st.src==="ga"?"in this assessment":"on the ladder"} is done for this group.</div><div class="stmain"><button class="btn" data-act="stExit">Finish</button></div>`
+    :`${st.rec?resB+`<div class="stmain"><button class="btn ghost" data-act="stStop">■ End round</button></div>`
         :pending.length?`<div class="stmain"><button class="btn" data-act="stStart">● Start round</button><button class="btn ghost" data-act="stNoVid" title="Record results without video">No video</button></div>${st.novid?resB:""}`
         :`<div class="stmain"><button class="btn" data-act="stNext">Next skill ›</button></div><p class="help" style="text-align:center">${rows.some(r=>r.done)?"Round done.":"No one has moved up to this level. Tap a name for a bonus try, or go to the next skill."}</p>`}`;
-  return `<div class="stwrap"><div class="sttop"><button class="icon" data-act="stExit" aria-label="Close">✕</button><h2>${esc(LADDER[st.stn].name)}<small>${esc(x.label)} · ${esc(pgLabel(x,st.g))} · saves as you go</small></h2></div>
-    ${up}${chips}${cam}${body}${list}
+  return `<div class="stwrap"><div class="sttop"><button class="icon" data-act="stExit" aria-label="Close">✕</button><h2>${esc(title)}<small>${esc(sub)}</small></h2>${st.src==="ga"?`<button class="btn ghost caadd" data-act="stExit">▦ Grid</button>`:""}</div>
+    ${up}${chips}${fin?"":skB}${cam}${body}${list}
     <p class="help" style="text-align:center;margin-top:10px">${jumps?"Score each jump 1 to 5. ":""}The next athlete is highlighted automatically. Tap a name to change who's up${jumps?"":", or to give someone a bonus try"}.</p></div>`}
 const ST_MIME=(()=>{try{for(const t of ["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t))return t}catch(e){}return ""})();
 async function stCam(){if(S.stream)return true;
@@ -3074,11 +3082,11 @@ const actions={
     const ni=document.getElementById("ca-name");if(ni)c.name=ni.value.trim();if(!c.name)c.name=caDefaultName();
     const sid=c.sid||("s"+Date.now()),old=(S.settings.sessions||{})[sid]||{};
     const rec={mode:gaMode(),name:c.name,ids:c.ids,levels:c.levels,cats:c.cats||null,other:c.other||[],fly:!!c.fly,dance:!!c.dance,tier:c.tier||"",team:c.team||"",div:c.div||"All",type:c.type||"cheer",by:coachName(),at:Date.now(),created:old.created||Date.now(),createdBy:old.createdBy||coachName()};
-    c.sid=sid;c.started=true;c.gq="";caSave();render();window.scrollTo(0,0);
+    c.sid=sid;c.started=true;c.gq="";caSave();if(caLineOk())actions.gaLine();else{render();window.scrollTo(0,0)}
     try{await B.setSetting(["sessions",sid],rec);toast(old.name?"Session saved":"Session saved · find it under Saved sessions")}catch(e){toast("Couldn't save the session: "+e.message)}},
   caSess(el){const s=(S.settings.sessions||{})[el.dataset.v];if(!s)return;
     S.gaMode=s.mode==="tryout"?"tryout":"current";S.cas=S.cas||{};
-    S.cas[S.gaMode]=S.ca=Object.assign({},clone(GA_BLANK),{mode:S.gaMode,tier:s.tier||"",team:s.team||"",div:s.div||"All",type:s.type||"cheer",ids:[...(s.ids||[])],levels:[...(s.levels||[])],cats:s.cats||null,other:[...(s.other||[])],fly:!!s.fly,dance:!!s.dance,started:true,sid:el.dataset.v,name:s.name||""});caSave();render();window.scrollTo(0,0)},
+    S.cas[S.gaMode]=S.ca=Object.assign({},clone(GA_BLANK),{mode:S.gaMode,tier:s.tier||"",team:s.team||"",div:s.div||"All",type:s.type||"cheer",ids:[...(s.ids||[])],levels:[...(s.levels||[])],cats:s.cats||null,other:[...(s.other||[])],fly:!!s.fly,dance:!!s.dance,started:true,sid:el.dataset.v,name:s.name||""});caSave();if(caLineOk())actions.gaLine();else{render();window.scrollTo(0,0)}},
   caNew(){const ni=document.getElementById("ca-name");if(ni)ni.value="";S.cas=S.cas||{};S.cas[gaMode()]=S.ca=Object.assign({},clone(GA_BLANK),{mode:gaMode()});caSave();render()},
   async caDelSess(el){const id=el.dataset.v,s=(S.settings.sessions||{})[id];if(!s)return;
     if(!await ask(`Delete the session "${s.name||"Untitled"}"? The ticks, scores and videos stay on each athlete.`))return;
@@ -3239,7 +3247,11 @@ const actions={
     if(z&&!z.pending.length){st.si++;st.done=[];st.now=null}render()},
   stNext(){S.st.si++;S.st.done=[];S.st.now=null;S.st.novid=false;render()},
   stGoSkill(el){if(S.st.rec){toast("End the round first");return}S.st.si=+el.dataset.v;S.st.done=[];S.st.now=null;render()},
-  stExit(){if(S.st&&S.st.rec){actions.stStop()}const k=S.st&&S.st.sess;stKill();S.st=null;S.mode="tryouts";go("home",{sess:k||""})},
+  stExit(){if(S.st&&S.st.rec){actions.stStop()}const ga=S.st&&S.st.src==="ga",k=S.st&&S.st.sess;stKill();S.st=null;if(ga){go("class");return}S.mode="tryouts";go("home",{sess:k||""})},
+  gaLine(){const c=caState();const seq=caCols().flatMap(g=>g.items.filter(i=>!i.dance).map(i=>{const cat=skillCat(i.key)||"";return {key:i.key,name:i.name,level:itemLevel(i.key),cat,score:/jump/i.test(cat)}}));
+    if(!seq.length){toast("Pick some skills for this session first");return}
+    seq.sort((a,b)=>{const ca=/stand/i.test(a.cat)?0:/run/i.test(a.cat)?1:/jump/i.test(a.cat)?3:2,cb=/stand/i.test(b.cat)?0:/run/i.test(b.cat)?1:/jump/i.test(b.cat)?3:2;return ca-cb||((a.level||0)-(b.level||0))});
+    S.st={src:"ga",ids:c.ids.slice(),seq,title:c.name||sessWhat(c),si:0,done:[],extra:[],rec:false,now:null,novid:false};go("station")},
   status(el){S.status=el.dataset.v;render()},
   vfilter(el){S.vfilter=el.dataset.v;render()},
   toggleCompare(){S.compareMode=!S.compareMode;S.compareSel=[];render()},
