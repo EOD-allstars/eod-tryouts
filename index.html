@@ -72,23 +72,93 @@ button{background:none;border:0;cursor:pointer}
 .tile h4{font-size:13.5px;font-weight:800;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile p{font-size:11px;color:var(--mut)}
 .tile p.bk{color:var(--ink);font-weight:700}
-.sessh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 18px 10px}
-.sessh h3{font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:15px}
-.sessh span{font-size:12px;color:var(--mut)}
-.sessgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 18px}
-.sesscard{background:var(--white);border:1px solid var(--line);border-left:6px solid var(--pink);border-radius:16px;padding:14px 14px 12px;text-align:left;box-shadow:var(--shadow);width:100%}
-.sesscard.dance{border-left-color:#6f55d6}.sesscard.none{border-left-color:var(--mut)}
-.sesscard small{display:block;font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
-.sesscard b{display:block;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:17px;margin:3px 0 6px}
-.sesscard i{font-style:normal;font-size:12px;color:var(--ink)}
-.sesscard i em{font-style:normal;color:var(--mut)}
-.viewall{display:block;width:calc(100% - 36px);margin:14px 18px 4px;padding:14px;border-radius:14px;border:1.5px dashed var(--pink);background:var(--pinkpale);color:var(--ink);font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:13px}
+.sessh{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:18px 18px 12px}
+.sessh h3{font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:16px;line-height:1.1}
+.sessh h3 small{display:block;font-family:inherit;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--mut);text-transform:none;font-stretch:100%;margin-top:3px}
+.sessh .legend{display:flex;gap:10px;font-size:11px;font-weight:700;color:var(--mut)}
+.sessh .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.stl{margin:0 18px}
+.srow{display:grid;grid-template-columns:62px 1fr;gap:12px;position:relative;padding-bottom:12px}
+.srow:before{content:"";position:absolute;left:30px;top:30px;bottom:0;width:2px;background:var(--line)}
+.srow:last-child:before{display:none}
+.stime{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:13px;text-align:center;background:var(--ink);color:#fff;border-radius:10px;padding:7px 0 6px;height:max-content;position:relative;z-index:1;line-height:1}
+.stime small{display:block;font-size:9px;opacity:.7;margin-top:2px}
+.scards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.sesscard{--c:var(--pink);--cp:var(--pinkpale);display:flex;flex-direction:column;gap:10px;background:var(--white);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;box-shadow:var(--shadow);width:100%;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.sesscard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(20,18,20,.12)}
+.sesscard.dance{--c:#6f55d6;--cp:#ece8fb}
+.sesscard:after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:var(--cp);z-index:0}
+.sesscard>*{position:relative;z-index:1}
+.sc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.sc-pill{display:inline-block;background:var(--c);color:#fff;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 9px}
+.sc-name{display:block;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:19px;margin-top:6px;line-height:1}
+.sc-name small{font-size:11px;letter-spacing:.04em;color:var(--mut)}
+.sc-num{font-family:var(--num);font-size:40px;line-height:.9;color:var(--c);text-align:right}
+.sc-num small{display:block;font-family:var(--disp);font-stretch:125%;font-size:8.5px;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-top:3px}
+.sc-faces{display:flex;align-items:center}
+.sc-faces .fc{width:30px;height:30px;border-radius:50%;border:2px solid #fff;margin-left:-8px;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff;overflow:hidden;position:relative;font-family:var(--disp);flex:none}
+.sc-faces .fc:first-child{margin-left:0}
+.sc-faces .fc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-faces .more{margin-left:8px;font-size:11.5px;font-weight:700;color:var(--mut)}
+.sc-foot{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut);font-weight:600}
+.sc-bar{flex:1;height:6px;border-radius:99px;background:var(--cp);overflow:hidden}
+.sc-bar i{display:block;height:100%;background:var(--c);border-radius:99px}
+.sc-cur{font-size:10.5px;font-weight:700;color:var(--c);background:var(--cp);border-radius:999px;padding:2px 8px}
+.sfoot{display:flex;gap:10px;margin:6px 18px 4px;flex-wrap:wrap}
+.viewall{flex:2;min-width:220px;padding:15px;border-radius:14px;border:0;background:var(--ink);color:#fff;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:13px;letter-spacing:.03em}
+.nosess{flex:1;min-width:160px;padding:13px;border-radius:14px;border:1.5px dashed var(--line);background:var(--white);color:var(--ink);font-weight:700;font-size:13px}
+.nosess b{color:var(--bad)}
 .backrow{display:flex;align-items:center;gap:10px;margin:10px 18px 10px}
 .backrow button{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:7px 12px;font-weight:700;font-size:12px}
 .backrow h3{font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:15px;flex:1}
 .backrow span{font-size:12px;color:var(--mut)}
 .bookinfo{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--ink)}
 .bookinfo span{color:var(--mut)}
+.sbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 18px 12px}
+.sbar button{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:9px 14px;font-weight:700;font-size:12.5px}
+.sbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sbar button.go{background:var(--pink);color:#fff;border-color:var(--pink)}
+.ghead{display:flex;align-items:center;gap:8px;margin:16px 18px 8px;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:13px}
+.ghead i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.ghead small{font-family:inherit;font-stretch:100%;text-transform:none;font-weight:600;color:var(--mut);font-size:12px}
+.smhelp{margin:0 18px 10px;padding:10px 12px;border-radius:12px;background:var(--pinkpale);font-size:12.5px}
+.tw{position:relative}.tw .tbadge{position:absolute;top:8px;right:8px;z-index:3;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;color:#fff;pointer-events:none}
+.tw.out .tile{opacity:.45}
+.gA{background:#1f9d55}.gB{background:#e0661b}.gC{background:#2563d6}.gN{background:#8a8290}
+.sumt{width:calc(100% - 36px);margin:0 18px 6px;border-collapse:collapse;background:var(--white);border-radius:14px;overflow:hidden;font-size:13px}
+.sumt th{text-align:left;font-size:11px;color:var(--mut);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+.sumt td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.sumt td b{font-weight:800}.sumt .lv{font-weight:800}.sumt .sp{color:#c26a00}
+.stwrap{max-width:560px;margin:0 auto;padding:10px 12px 30px}
+.sttop{display:flex;align-items:center;gap:10px;margin-bottom:10px}.sttop h2{font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:16px;line-height:1.1;flex:1}
+.sttop h2 small{display:block;font-family:inherit;font-stretch:100%;text-transform:none;font-weight:600;font-size:12px;color:var(--mut);margin-top:3px}
+.stcamw{position:relative;border-radius:16px;overflow:hidden;background:#1a171b;aspect-ratio:16/10;margin-bottom:10px}
+#stcam{width:100%;height:100%;object-fit:cover;display:block}
+.stnocam{position:absolute;inset:0;display:grid;place-items:center;color:#bbb;font-size:13px;text-align:center;padding:20px}
+.strec{position:absolute;top:10px;left:10px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
+.stnow{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px}
+.stsk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}
+.stsk b{font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:18px}
+.stsk span{font-size:12px;color:var(--mut);font-weight:700}
+.stchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.stchips button{flex:none;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.stchips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.stchips button.dn{background:#e7f6ee;border-color:#bfe6cf}
+.stres{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.stres.j{grid-template-columns:repeat(6,1fr)}
+.stres button{border:0;border-radius:14px;padding:16px 4px;font-weight:800;font-size:14px;color:#fff}
+.r-landed{background:#1f9d55}.r-spot{background:#e0a21b}.r-notyet{background:#d64545}.r-skip{background:#8a8290}.r-score{background:var(--ink)}
+.stmain{display:flex;gap:8px;margin:8px 0}.stmain .btn{flex:1}
+.stl{background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.str{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.str:last-child{border-bottom:0}.str.now{background:var(--pinkpale);box-shadow:inset 4px 0 0 var(--pink)}.str.out{opacity:.45}
+.str .sav{width:34px;height:34px;border-radius:50%;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px}
+.str .sav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.str .nm{flex:1;min-width:0}.str .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.str .nm small{font-size:11px;color:var(--mut)}
+.str .st{font-size:11px;font-weight:800;border-radius:999px;padding:4px 9px;color:#fff;white-space:nowrap}
+.str .st.q{background:none;color:var(--mut);font-weight:700}
+.stup{font-size:12px;color:var(--mut);margin:6px 0}.stup .bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}.stup .bar i{display:block;height:100%;background:var(--pink)}
+.stpick h4{font-size:12px;color:var(--mut);margin:12px 0 6px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.stpick .chips{margin:0}
 .badge{position:absolute;top:15px;right:15px;font-size:8px;letter-spacing:.04em;padding:4px 7px;border-radius:8px;font-weight:800;z-index:2}
 .tile{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
 .ph .badge{top:auto;bottom:7px;left:7px;right:7px;text-align:center;padding:5px 4px;font-size:8.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -969,7 +1039,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v46";
+const APP_VERSION="v48";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1016,7 +1086,7 @@ const S = {
   user:null, athletes:[], current:[], mode:(()=>{try{return localStorage.getItem("eodth_mode")||"tryouts"}catch(e){return "tryouts"}})(), settings:clone(DEFAULT_SETTINGS), ready:false,
   view:"loading", id:null, tab:"info", q:"", div:"All", status:"All",
   compareMode:false, compareSel:[], qa:null, vfilter:"All", sort:"num", boardEmpty:false, printMode:"list", imp:null,
-  uploads:{}, cq:"", cstatus:"All", cpos:"All", cf:null, impCur:false, tours:[], tourSlots:{}, toursOn:false, pendingPhoto:null, loginErr:"", installEvt:null
+  uploads:{}, stUp:[], st:null, stream:null, smode:"", cq:"", cstatus:"All", cpos:"All", cf:null, impCur:false, tours:[], tourSlots:{}, toursOn:false, pendingPhoto:null, loginErr:"", installEvt:null
 };
 const STANDALONE=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -1136,8 +1206,55 @@ function bookType(a){const ds=new Set(sessOf(a).map(x=>x.d));return ds.has("chee
 function expShort(a){return String(a&&a.expLevel||"").replace(/\s*\(.*\)\s*$/,"").trim()}
 function allSessions(){const m={};allAth().forEach(a=>sessOf(a).forEach(x=>{(m[x.key]=m[x.key]||{...x,list:[]}).list.push(a)}));
   return Object.values(m).sort((x,y)=>x.min-y.min||(x.d<y.d?-1:1)||x.label.localeCompare(y.label))}
+/* ---------- placement day: groups, check-in, stations ---------- */
+const PG=["A","B","C"];
+function pgKey(x){return String(x.label||"").toLowerCase()}
+function pgYoung(x){return /^3\s*-\s*6/.test(x.age||"")}
+function pgLabel(x,g){if(!g)return "No group";return pgYoung(x)?({A:"Potential / advanced",B:"Mature beginners",C:"Lil bubbas"})[g]:"Group "+g}
+function pgOf(a,x){const g=(a.pgroups||{})[pgKey(x)];return PG.includes(g)?g:""}
+function pgStart(x,g){return pgYoung(x)?(g==="A"?1:0.5):({A:2,B:1,C:0.5})[g]||0.5}
+function ckOf(a,x){return !!(a.checkin||{})[pgKey(x)]}
+const LADDER={
+  standing:{name:"Standing tumbling",cat:/standing/i,def:"Standing Tumbling",levels:[[0.5,["Forward roll","Backward roll","Bridge kickover"]],[1,["BWO","FWO","BWO switch"]],[2,["Standing BHS","Multiple standing BHS","BWO BHS"]],[3,["Connections: jump to BHS"]],[4,["Standing tuck","Standing BHS through to tuck"]],[5,["Standing BHS through to layout","Jump to tuck"]]]},
+  running:{name:"Running tumbling",cat:/running/i,def:"Running Tumbling",levels:[[0.5,["Cartwheel","RO"]],[1,["Cartwheel BWO","FWO cartwheel"]],[2,["RO BHS","Flyspring RO BHS"]],[3,["RO BHS back tuck","Front tuck (punch front)"]],[4,["RO BHS layout","Whip through to tuck"]],[5,["RO BHS full","Front tuck stepout through to full"]]]},
+  jumps:{name:"Jumps",cat:/jump/i,def:"Jumps",jumps:true,levels:[[null,["Toe touch","Pike","Hurdler","Jump sequence x3"]]]}};
+function ldCat(stn){const L=LADDER[stn],c=cats().find(c=>L.cat.test(c.cat));return c?c.cat:L.def}
+function ldLvl(l){return l==null?"":l<1?"Base":"Level "+l}
+function stSeq(stn,start){const L=LADDER[stn],cat=ldCat(stn);
+  return L.levels.filter(([l])=>l==null||l>=start).flatMap(([l,names])=>names.map(n=>({key:cat+"|"+n,name:n,level:l})))}
+function ldRes(a,k){return (a.ladder||{})[k]||null}
+const RES={landed:["Landed","r-landed"],spot:["With spot","r-spot"],notyet:["Not yet","r-notyet"],skip:["Skip","r-skip"],score:["","r-score"]};
+function resTxt(r){return !r?"":r.r==="score"?String(r.v):RES[r.r]?RES[r.r][0]:""}
+function topLvl(a,stn){const L=LADDER[stn],cat=ldCat(stn);let spot=null;
+  for(const [l,names] of L.levels.slice().reverse()){for(const n of names){const k=cat+"|"+n,r=ldRes(a,k);if((r&&r.r==="landed")||tickOf(a,k))return {t:ldLvl(l),sp:false};if(r&&r.r==="spot"&&!spot)spot={t:ldLvl(l),sp:true}}}
+  return spot}
+function jumpAvg(a){const cat=ldCat("jumps"),v=LADDER.jumps.levels[0][1].map(n=>techOf(a,cat+"|"+n)).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
+function sessMembers(x,g){return x.list.filter(a=>g===undefined||pgOf(a,x)===g).slice().sort((p,q)=>(isCur(p)-isCur(q))||((p.num||999)-(q.num||999))||(p.first||"").localeCompare(q.first||""))}
+function tagTile(html,cls,badge){return `<div class="tw ${cls}">${badge}${html}</div>`}
+function sessDetail(x){const m=S.smode||"",all=sessMembers(x),nck=all.filter(a=>ckOf(a,x)).length;
+  const bar=`<div class="sbar"><button class="${m==="checkin"?"on":""}" data-act="smode" data-v="checkin">✓ Check-in ${nck}/${all.length}</button><button class="${m==="groups"?"on":""}" data-act="smode" data-v="groups">Edit groups</button><button class="${m==="summary"?"on":""}" data-act="smode" data-v="summary">Summary</button><button class="go" data-act="stOpen" data-v="${esc(x.key)}">▶ Stations</button></div>`;
+  const help=m==="checkin"?`<div class="smhelp">Tap each athlete as they arrive. Stations only show checked-in athletes once anyone is checked in. Tap <b>✓ Check-in</b> again when done.</div>`
+    :m==="groups"?`<div class="smhelp">Tap an athlete to move them: ${PG.map(g=>esc(pgLabel(x,g))).join(" → ")} → no group. Tap <b>Edit groups</b> again when done.</div>`:"";
+  if(m==="summary")return bar+sessSummary(x);
+  const sec=[...PG,""].map(g=>{const l=sessMembers(x,g);if(!l.length&&g==="")return "";
+    const ck=l.filter(a=>ckOf(a,x)).length;
+    return `<div class="ghead"><i class="g${g||"N"}"></i>${esc(pgLabel(x,g))} <small>${l.length} athlete${l.length===1?"":"s"}${nck?` · ${ck} here`:""}${g?` · starts ${ldLvl(pgStart(x,g))}`:""}</small></div>
+      ${l.length?`<div class="grid">${l.map(a=>{let h=isCur(a)?curTile(a):tile(a);
+        if(m==="checkin")h=h.replace('data-act="open"','data-act="ckTog" data-s="'+esc(pgKey(x))+'"');
+        if(m==="groups")h=h.replace('data-act="open"','data-act="pgTog" data-s="'+esc(pgKey(x))+'"');
+        const here=ckOf(a,x),b=m==="groups"?`<span class="tbadge g${g||"N"}">${g||"–"}</span>`:here?`<span class="tbadge gA">✓ Here</span>`:"";
+        return tagTile(h,m==="checkin"&&!here?"out":"",b)}).join("")}</div>`:`<div class="empty" style="margin:0 18px">No one in this group yet.${m!=="groups"?" Tap Edit groups to add athletes.":""}</div>`}`}).join("");
+  return bar+help+sec}
+function sessSummary(x){
+  return [...PG,""].map(g=>{const l=sessMembers(x,g);if(!l.length)return "";
+    return `<div class="ghead"><i class="g${g||"N"}"></i>${esc(pgLabel(x,g))} <small>${l.length}</small></div>
+    <table class="sumt"><thead><tr><th>Athlete</th><th>Standing</th><th>Running</th><th>Jumps</th><th>Clips</th></tr></thead><tbody>${l.map(a=>{
+      const sd=topLvl(a,"standing"),rn=topLvl(a,"running"),j=jumpAvg(a),clips=(a.videos||[]).filter(v=>v.round).length;
+      const f=t=>t?`<span class="lv ${t.sp?"sp":""}">${esc(t.t)}${t.sp?" (spot)":""}</span>`:"–";
+      return `<tr><td><button data-act="open" data-id="${a.id}" style="all:unset;cursor:pointer"><b>${esc(fullName(a))}</b>${isCur(a)?" <small style='color:var(--mut)'>current</small>":""}</button></td><td>${f(sd)}</td><td>${f(rn)}</td><td>${j!=null?j.toFixed(1):"–"}</td><td>${clips||"–"}</td></tr>`}).join("")}</tbody></table>`}).join("")
+    +`<p class="help" style="margin:6px 18px">Standing and running show the highest level landed. Jumps is the average score out of 5.</p>`}
 function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel)return "";
-  return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}</div>`}
+  return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}</div>`}
 function curTile(a){const st=curStatus(a);
   return `<button class="tile" data-act="open" data-id="${a.id}">
     <div class="ph ${grad(a)}">${a.cnum?`<span class="num">${curCode(a)}</span>`:""}${photoHtml(a)}<span class="badge b-${st}">${CUR_SHORT[st]}</span></div>
@@ -1147,14 +1264,19 @@ function sessBody(){const ss=allSessions(),none=S.athletes.filter(a=>!bookSess(a
     if(S.sess==="none")return `<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>No session booked</h3><span>${none.length}</span></div>
       ${none.length?`<div class="grid">${none.sort(sorter("first")).map(tile).join("")}</div>`:`<div class="empty">Everyone has a session.</div>`}`;
     const x=ss.find(z=>z.key===S.sess);if(!x){S.sess="";return sessBody()}
-    const l=x.list.slice().sort((p,q)=>(p.first||"").localeCompare(q.first||"")||(p.last||"").localeCompare(q.last||""));
-    return `<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>${esc(x.label)}${x.time?" · "+esc(x.time):""}</h3><span>${l.length} athlete${l.length===1?"":"s"}</span></div>
-      <div class="grid">${l.map(a=>isCur(a)?curTile(a):tile(a)).join("")}</div>`}
-  return `<div class="sessh"><h3>Placement day sessions</h3><span>Tap a session to see the athletes</span></div>
-    ${ss.length?`<div class="sessgrid">${ss.map(x=>{const nc=x.list.filter(isCur).length;return `<button class="sesscard ${x.d}" data-act="sess" data-v="${esc(x.key)}"><small>${esc(x.time||"")}</small><b>${esc(x.label)}</b><i>${x.list.length} athlete${x.list.length===1?"":"s"}${nc?` <em>(${nc} current)</em>`:""}</i></button>`}).join("")}
-      ${none.length?`<button class="sesscard none" data-act="sess" data-v="none"><small>Not booked</small><b>No session</b><i>${none.length} athlete${none.length===1?"":"s"}</i></button>`:""}</div>`
+    return `<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>${esc(x.label)}${x.time?" · "+esc(x.time):""}</h3><span>${x.list.length} athlete${x.list.length===1?"":"s"}</span></div>
+      ${sessDetail(x)}`}
+  const total=new Set(ss.flatMap(x=>x.list.map(a=>a.id))).size,times=[];ss.forEach(x=>{let t=times.find(z=>z.min===x.min);if(!t)times.push(t={min:x.min,time:x.time,list:[]});t.list.push(x)});
+  const face=a=>`<span class="fc ${grad(a)}">${a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:""}${esc(initials(a))}</span>`;
+  const card=x=>{const n=x.list.length,nc=x.list.filter(isCur).length,done=x.list.filter(a=>doneOf(a,"assessment")).length,pct=n?Math.round(done/n*100):0;
+    return `<button class="sesscard ${x.d}" data-act="sess" data-v="${esc(x.key)}">
+      <div class="sc-top"><div><span class="sc-pill">${x.d==="dance"?"Dance":"Cheer"}</span><span class="sc-name">${esc(x.age)} <small>yrs</small></span></div><div class="sc-num">${n}<small>athlete${n===1?"":"s"}</small></div></div>
+      <div class="sc-faces">${x.list.slice(0,6).map(face).join("")}${n>6?`<span class="more">+${n-6}</span>`:""}</div>
+      <div class="sc-foot"><span class="sc-bar"><i style="width:${pct}%"></i></span><span>${done}/${n} assessed</span>${nc?`<span class="sc-cur">${nc} current</span>`:""}</div></button>`};
+  return `<div class="sessh"><h3>Placement day<small>${ss.length} sessions · ${total} athletes booked</small></h3><span class="legend"><span><i style="background:var(--pink)"></i>Cheer</span><span><i style="background:#6f55d6"></i>Dance</span></span></div>
+    ${ss.length?`<div class="stl">${times.map(t=>{const m=String(t.time).match(/^(\d{1,2}:\d{2})\s*(am|pm)?/i);return `<div class="srow"><div class="stime">${esc(m?m[1]:t.time)}${m&&m[2]?`<small>${esc(m[2].toUpperCase())}</small>`:""}</div><div class="scards">${t.list.map(card).join("")}</div></div>`}).join("")}</div>`
       :`<div class="empty"><b>No sessions yet</b>Import the booking file from New athletes to add each athlete's session.</div>`}
-    <button class="viewall" data-act="sess" data-v="all">View all tryout athletes (${S.athletes.length})</button>`}
+    <div class="sfoot"><button class="viewall" data-act="sess" data-v="all">View all tryout athletes (${S.athletes.length})</button>${none.length?`<button class="nosess" data-act="sess" data-v="none"><b>${none.length}</b> not booked in a session ›</button>`:""}</div>`}
 function coachName(){try{const n=localStorage.getItem("eodth_coach");if(n)return n}catch(e){}const em=((S.user&&S.user.email)||"").toLowerCase();if(STAFF[em])return STAFF[em];return S.user&&S.user.email?S.user.email.split("@")[0]:"Coach"}
 function photoHtml(a){return a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" data-i="${esc(initials(a))}" onerror="imgFail(this)">`:esc(initials(a))}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2600)}
@@ -1258,7 +1380,7 @@ function FirebaseBackend(){
     async deleteFile(path){if(!path)return;try{await st.ref(path).delete()}catch(e){}},
     deleteDoc(id){return ref(id).delete()},
     async deleteAthlete(a){
-      for(const v of a.videos||[])await this.deleteFile(v.path);
+      for(const v of a.videos||[])if(!v.shared)await this.deleteFile(v.path);
       await this.deleteFile(a.photoPath);
       await ref(a.id).delete();
     },
@@ -1487,7 +1609,7 @@ function vidCard(v,i){
     <div class="vth ${["g0","g2","g1","g3"][i%4]}"><img src="${esc(v.url)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span class="dur">📷</span></div>
     <div class="m"><h5>${esc(skillName(v.skill))}</h5><p>${fmtDay(v.at)}${v.by?" · "+esc(v.by):""}</p></div></button>`;
   return `<button class="vcard" data-act="playVid" data-at="${v.at}">
-    <div class="vth ${["g0","g2","g1","g3"][i%4]}"><video src="${esc(v.url)}#t=0.1" preload="metadata" muted playsinline></video><div class="play">▶</div>${v.tech!=null?`<span class="vsc t-${techCls(v.tech)} has">${(+v.tech).toFixed(1)}</span>`:""}${v.dur?`<span class="dur">0:${String(v.dur).padStart(2,"0")}</span>`:""}</div>
+    <div class="vth ${["g0","g2","g1","g3"][i%4]}"><video src="${esc(v.url)}#t=${((+v.t0||0)+0.1).toFixed(1)}" preload="metadata" muted playsinline></video><div class="play">▶</div>${v.result&&v.result!=="score"&&RES[v.result]?`<span class="vsc has" style="left:6px;right:auto;background:${({landed:"#1f9d55",spot:"#e0a21b",notyet:"#d64545"})[v.result]||"#8a8290"}">${esc(RES[v.result][0])}</span>`:""}${v.tech!=null?`<span class="vsc t-${techCls(v.tech)} has">${(+v.tech).toFixed(1)}</span>`:""}${v.dur?`<span class="dur">0:${String(v.dur).padStart(2,"0")}</span>`:""}</div>
     <div class="m"><h5>${esc(skillName(v.skill))}</h5><p>${fmtDay(v.at)}${v.by?" · "+esc(v.by):""}</p></div></button>`;
 }
 function upCards(a,test){
@@ -1894,7 +2016,7 @@ function vCurForm(){
 }
 async function saveReport(a,rep){try{await B.setField(a.id,["reports",myEmail()],{...rep,name:coachName(),at:Date.now()})}catch(e){toast("Couldn't save: "+e.message)}}
 /* import helpers for a current roster */
-const IMP_FIELDS_CUR=[["first","First name"],["last","Last name"],["full","Full name (if first/last are in one column)"],["dob","Date of birth"],["tier","Tier (Cheerstarz / Novice / Premier)"],["team","Current team (or Team 1)"],["team2","Team 2"],["team3","Team 3"],["pos","Position (base / flyer)"],["parentName","Parent name"],["parentPhone","Parent phone"],["parentEmail","Parent email"],["medical","Medical notes"],["photo","Photo link"],["expLevel","Experience level (booking form)"],["sessions","Booked sessions"]];
+const IMP_FIELDS_CUR=[["first","First name"],["last","Last name"],["full","Full name (if first/last are in one column)"],["dob","Date of birth"],["tier","Tier (Cheerstarz / Novice / Premier)"],["team","Current team (or Team 1)"],["team2","Team 2"],["team3","Team 3"],["pos","Position (base / flyer)"],["parentName","Parent name"],["parentPhone","Parent phone"],["parentEmail","Parent email"],["medical","Medical notes"],["photo","Photo link"],["expLevel","Experience level (booking form)"],["sessions","Booked sessions"],["pgroups","Placement groups"]];
 function impTier(v){const t=String(v||"").toLowerCase();return /star|sport/.test(t)?"cheerstarz":/novice/.test(t)?"novice":/prem|elite|allstar/.test(t)?"premier":""}
 function impPos(v){const t=String(v||"").toLowerCase(),p=[];if(/fly/.test(t))p.push("Flyer");if(/main/.test(t))p.push("Main base");if(/second/.test(t))p.push("Secondary base");if(/back|spot/.test(t))p.push("Back spot");return p}
 const TEAM_ALIAS={"lady diamonds":"LD","baby boss girls":"Baby Boss","miss purrfect":"Miss Purrrfect","miss purfect":"Miss Purrrfect"};
@@ -2072,6 +2194,64 @@ function vClass(){
     <tr class="cafoot"><td class="nm">Group</td>${items.map(i=>`<td>${foot(i)}</td>`).join("")}</tr></tbody>
   </table></div>
   <p class="help" style="text-align:center;margin:10px 20px 0">Tap the box to tick. 🎥 films it and lets you score. Tap score to give a tech score without filming.${cols.some(g=>g.items.some(i=>i.dance))?" Dance boxes cycle Beginner, Intermediate, Advanced.":""} Tap a name for their profile.</p>`}
+function stSess(){const x=allSessions().find(z=>z.key===(S.st&&S.st.sess));return x}
+function stState(){const st=S.st,x=stSess();if(!st||!x)return null;
+  const seq=stSeq(st.stn,LADDER[st.stn].jumps?null:pgStart(x,st.g));const sk=seq[Math.min(st.si,seq.length-1)];
+  let grp=sessMembers(x,st.g);const anyCk=x.list.some(a=>ckOf(a,x));if(anyCk)grp=grp.filter(a=>ckOf(a,x));
+  const start=LADDER[st.stn].jumps?null:pgStart(x,st.g);
+  let prev=null;if(sk&&sk.level!=null&&sk.level>start){const lv=LADDER[st.stn].levels.map(l=>l[0]);prev=lv[lv.indexOf(sk.level)-1]}
+  const prevKeys=prev==null?[]:seq.filter(z=>z.level===prev).map(z=>z.key);
+  const elig=a=>st.extra.includes(a.id)||prevKeys.every(k=>{const r=ldRes(a,k);return r&&(r.r==="landed"||r.r==="spot")});
+  const rows=grp.map(a=>({a,ok:elig(a),done:st.done.includes(a.id),res:sk?ldRes(a,sk.key):null}));
+  const pending=rows.filter(r=>r.ok&&!r.done);
+  return {x,seq,sk,rows,pending,anyCk,jumps:!!LADDER[st.stn].jumps}}
+function stAvatar(a){return `<span class="sav ${grad(a)}">${esc(initials(a))}${a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</span>`}
+function vStation(){const st=S.st,z=stState();if(!z)return `<div class="stwrap"><div class="empty">This station isn't set up. <button class="btn" data-act="stExit">Back</button></div></div>`;
+  const {x,seq,sk,rows,pending,jumps}=z;const fin=st.si>=seq.length;
+  const now=st.now&&rows.find(r=>r.a.id===st.now)?st.now:(pending[0]&&pending[0].a.id)||null;st.now=now;
+  const nowA=now?find(now):null;
+  const up=S.stUp.length?`<div class="stup">Uploading ${S.stUp.length} round${S.stUp.length===1?"":"s"} · ${Math.round(S.stUp.reduce((t,u)=>t+u.pct,0)/S.stUp.length)}% · keep the app open<div class="bar"><i style="width:${S.stUp.reduce((t,u)=>t+u.pct,0)/S.stUp.length}%"></i></div></div>`:"";
+  const chips=`<div class="stchips">${seq.map((q,i)=>`<button class="${i===st.si?"on":""} ${i<st.si?"dn":""}" data-act="stGoSkill" data-v="${i}">${q.level!=null&&(i===0||seq[i-1].level!==q.level)?esc(ldLvl(q.level))+": ":""}${esc(q.name)}</button>`).join("")}</div>`;
+  const cam=`<div class="stcamw"><video id="stcam" autoplay muted playsinline></video>${S.stream?"":`<div class="stnocam">${st.camErr?esc(st.camErr):"Camera starts when you press Start round"}</div>`}
+    ${st.rec?`<span class="strec">● REC <span id="sttime">0:00</span></span>`:""}${nowA&&!fin?`<div class="stnow">${st.rec?"Now":"First up"}: <b>${esc(fullName(nowA))}</b>${nowA.num?" #"+nowA.num:""}</div>`:""}</div>`;
+  const list=`<div class="stl">${rows.map(r=>{const a=r.a,isNow=r.a.id===now&&!fin;
+      const stt=r.done&&r.res?`<span class="st ${RES[r.res.r]?RES[r.res.r][1]:""}">${esc(resTxt(r.res))}</span>`:isNow?`<span class="st q" style="color:var(--pink)">${st.rec?"Going now":"First up"}</span>`:!r.ok?`<span class="st q">Tap for bonus try</span>`:r.res?`<span class="st q">Last: ${esc(resTxt(r.res))}</span>`:`<span class="st q">Waiting</span>`;
+      return `<button class="str ${isNow?"now":""} ${r.ok?"":"out"}" data-act="stPickA" data-id="${a.id}">${stAvatar(a)}<span class="nm"><b>${esc(fullName(a))}</b><small>${a.num?"#"+a.num:isCur(a)?"Current athlete":""}</small></span>${stt}</button>`}).join("")||`<div class="empty" style="margin:12px">${z.anyCk?"No one in this group is checked in yet.":"No athletes in this group."}</div>`}</div>`;
+  const resB=jumps?`<div class="stres j">${[1,2,3,4,5].map(n=>`<button class="r-score" data-act="stRes" data-r="score" data-v="${n}">${n}</button>`).join("")}<button class="r-skip" data-act="stRes" data-r="skip">Skip</button></div>`
+    :`<div class="stres">${["landed","spot","notyet","skip"].map(r=>`<button class="${RES[r][1]}" data-act="stRes" data-r="${r}">${RES[r][0]}</button>`).join("")}</div>`;
+  const body=fin?`<div class="empty" style="margin:12px 0"><b>Station complete</b>Every skill on the ladder is done for this group.</div><div class="stmain"><button class="btn" data-act="stExit">Finish</button></div>`
+    :`<div class="stsk"><b>${esc(sk.name)}</b><span>${sk.level!=null?esc(ldLvl(sk.level))+" · ":""}${rows.filter(r=>r.done).length}/${rows.filter(r=>r.ok).length} done</span></div>
+      ${st.rec?resB+`<div class="stmain"><button class="btn ghost" data-act="stStop">■ End round</button></div>`
+        :pending.length?`<div class="stmain"><button class="btn" data-act="stStart">● Start round</button><button class="btn ghost" data-act="stNoVid" title="Record results without video">No video</button></div>${st.novid?resB:""}`
+        :`<div class="stmain"><button class="btn" data-act="stNext">Next skill ›</button></div><p class="help" style="text-align:center">${rows.some(r=>r.done)?"Round done.":"No one has moved up to this level. Tap a name for a bonus try, or go to the next skill."}</p>`}`;
+  return `<div class="stwrap"><div class="sttop"><button class="icon" data-act="stExit" aria-label="Close">✕</button><h2>${esc(LADDER[st.stn].name)}<small>${esc(x.label)} · ${esc(pgLabel(x,st.g))} · saves as you go</small></h2></div>
+    ${up}${chips}${cam}${body}${list}
+    <p class="help" style="text-align:center;margin-top:10px">${jumps?"Score each jump 1 to 5. ":""}The next athlete is highlighted automatically. Tap a name to change who's up${jumps?"":", or to give someone a bonus try"}.</p></div>`}
+const ST_MIME=(()=>{try{for(const t of ["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t))return t}catch(e){}return ""})();
+async function stCam(){if(S.stream)return true;
+  try{S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});S.st.camErr="";stAttach();return true}
+  catch(e){S.st.camErr="Camera not available ("+(e.name||e.message)+"). Allow camera access, or use No video.";render();return false}}
+function stAttach(){const v=document.getElementById("stcam");if(v&&S.stream&&v.srcObject!==S.stream){v.srcObject=S.stream;v.play&&v.play().catch(()=>{})}}
+function stKill(){if(S.stRec&&S.stRec.state!=="inactive")try{S.stRec.stop()}catch(e){}if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null}clearInterval(S.stTick)}
+function stT(){return S.st&&S.st.rec?(performance.now()-S.st.t0)/1000:0}
+async function stSaveRes(a,key,r,v){const o={r,at:Date.now(),by:coachName()};if(v!=null)o.v=v;
+  try{await B.setField(a.id,["ladder",key],o);if(r==="landed")await setTick(a,key,true);if(r==="score")await setTech(a,key,v)}catch(e){toast("Couldn't save: "+e.message)}}
+async function stUpload(blob,segs,key,ext){const ts=Date.now(),first=segs[0].id,path=`athletes/${first}/videos/round_${ts}.${ext}`;
+  const job={pct:0};S.stUp.push(job);if(S.view==="station")render();
+  try{const url=await B.uploadFile(path,blob,p=>{job.pct=p;if(S.view==="station"&&!(stUpload._t>Date.now()-700)){stUpload._t=Date.now();render()}});
+    let i=0;for(const g of segs){const a=find(g.id);if(!a)continue;
+      await B.addToList(a.id,"videos",{url,path,skill:key,at:ts+(i++),by:coachName(),dur:Math.max(1,Math.round(g.t1-g.t0)),t0:Math.round(g.t0*10)/10,t1:Math.round(g.t1*10)/10,round:true,shared:true,result:g.r,...(g.v!=null?{tech:g.v}:{})})}
+    toast(`Round saved · ${segs.length} clip${segs.length===1?"":"s"} ✦`)}
+  catch(e){toast("Round upload failed: "+e.message)}
+  S.stUp=S.stUp.filter(j=>j!==job);if(S.view==="station")render()}
+function stPickModal(){const p=S.stPick,x=allSessions().find(z=>z.key===p.sess);if(!x)return;
+  const html=`<div class="stpick"><h3 style="margin:0 0 4px">Start a station</h3><div class="sub">${esc(x.label)}${x.time?" · "+esc(x.time):""}</div>
+    <h4>Station</h4><div class="chips">${Object.entries(LADDER).map(([k,L])=>`<button class="chip ${p.stn===k?"on":""}" data-act="stPk" data-k="stn" data-v="${k}">${esc(L.name)}</button>`).join("")}</div>
+    <h4>Group</h4><div class="chips">${PG.map(g=>`<button class="chip ${p.g===g?"on":""}" data-act="stPk" data-k="g" data-v="${g}">${esc(pgLabel(x,g))} (${sessMembers(x,g).length})</button>`).join("")}</div>
+    <p class="help" style="margin:12px 0">${LADDER[p.stn].jumps?"Each jump is scored 1 to 5.":`Starts at ${esc(ldLvl(pgStart(x,p.g)))} and climbs the ladder. Athletes move up when they land every skill of the level below.`} Each round is filmed and cut into a clip per athlete.</p>
+    <button class="btn" data-act="stGo">Open station</button></div>`;
+  if(document.getElementById("modal").classList.contains("open"))document.querySelector("#modal .mbox").innerHTML=html;else openModal(html)}
+function segStop(v){const t1=+v.dataset.t1;if(t1&&v.currentTime>=t1){v.pause();v.currentTime=+v.dataset.t0||0}}
 function tierTeamNames(tier){return curTierTeams(tier).map(x=>x.name)}
 function teamsFor(tier){const has=new Set(S.current.flatMap(a=>(a.curTeams||[]).map(t=>t.team)));
   if(tier)return tierTeamNames(tier).filter(n=>has.has(n));
@@ -2612,8 +2792,8 @@ function vPrint(){
 }
 
 /* ---------- Import from Jotform ---------- */
-const IMP_FIELDS=[["first","First name"],["last","Last name"],["full","Full name (if first/last are in one column)"],["dob","Date of birth"],["parentName","Parent name"],["parentPhone","Parent phone"],["parentEmail","Parent email"],["prevGym","Previous gym"],["expLevel","Experience level (booking form)"],["sessions","Booked sessions"],["experience","Experience"],["medical","Medical notes"],["type","Trying out for (cheer / dance)"],["photo","Photo link"]];
-const IMP_GUESS={first:/^(athlete\s*)?first|first\s*name|given/i,last:/^(athlete\s*)?last|last\s*name|surname|family/i,full:/^(athlete('s)?\s*)?(full\s*)?name$|athlete\s*name|child('s)?\s*name|dancer\s*name/i,dob:/birth|dob|bday/i,parentName:/^(?!.*(phone|mobile|mail)).*(parent|guardian|mother|father|contact\s*name)/i,parentPhone:/phone|mobile|cell/i,parentEmail:/e-?mail/i,prevGym:/gym|studio|club|previous/i,experience:/experience|years/i,medical:/medical|allerg|injur|condition|health/i,type:/cheer|dance|program|trying|tryout\s*for|interested/i,tier:/tier|program|level\s*type/i,team:/team|squad/i,team2:/team\s*2|2nd\s*team|second\s*team/i,team3:/team\s*3|3rd\s*team|third\s*team/i,pos:/position|role/i,photo:/photo|headshot|picture|image/i,expLevel:/experience\s*level/i,sessions:/session/i};
+const IMP_FIELDS=[["first","First name"],["last","Last name"],["full","Full name (if first/last are in one column)"],["dob","Date of birth"],["parentName","Parent name"],["parentPhone","Parent phone"],["parentEmail","Parent email"],["prevGym","Previous gym"],["expLevel","Experience level (booking form)"],["sessions","Booked sessions"],["pgroups","Placement groups"],["experience","Experience"],["medical","Medical notes"],["type","Trying out for (cheer / dance)"],["photo","Photo link"]];
+const IMP_GUESS={first:/^(athlete\s*)?first|first\s*name|given/i,last:/^(athlete\s*)?last|last\s*name|surname|family/i,full:/^(athlete('s)?\s*)?(full\s*)?name$|athlete\s*name|child('s)?\s*name|dancer\s*name/i,dob:/birth|dob|bday/i,parentName:/^(?!.*(phone|mobile|mail)).*(parent|guardian|mother|father|contact\s*name)/i,parentPhone:/phone|mobile|cell/i,parentEmail:/e-?mail/i,prevGym:/gym|studio|club|previous/i,experience:/experience|years/i,medical:/medical|allerg|injur|condition|health/i,type:/cheer|dance|program|trying|tryout\s*for|interested/i,tier:/tier|program|level\s*type/i,team:/team|squad/i,team2:/team\s*2|2nd\s*team|second\s*team/i,team3:/team\s*3|3rd\s*team|third\s*team/i,pos:/position|role/i,photo:/photo|headshot|picture|image/i,expLevel:/experience\s*level/i,sessions:/session/i,pgroups:/placement\s*group/i};
 function impFields(){return S.impCur?IMP_FIELDS_CUR:IMP_FIELDS}
 function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
   if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -2638,7 +2818,8 @@ function impRows(){const I=S.imp;if(!I)return [];const col=k=>I.map[k]===""||I.m
     else{o={first,last,dob,parentName:g(r,"parentName"),parentPhone:g(r,"parentPhone"),parentEmail:g(r,"parentEmail"),prevGym:g(r,"prevGym"),experience:g(r,"experience"),medical:g(r,"medical")};
       const ty=impType(g(r,"type"));if(ty)o.tryoutType=ty;}
     {const ph=(g(r,"photo").match(/https?:\/\/\S+/)||[])[0];if(ph)o.photoURL=ph}
-    {const ss=g(r,"sessions").split(/\s*[;\n]\s*/).map(x=>x.trim()).filter(Boolean);if(ss.length)o.sessions=ss;const el=g(r,"expLevel");if(el)o.expLevel=el}
+    {const ss=g(r,"sessions").split(/\s*[;\n]\s*/).map(x=>x.trim()).filter(Boolean);if(ss.length)o.sessions=ss;const el=g(r,"expLevel");if(el)o.expLevel=el;
+     const pg={};g(r,"pgroups").split(/\s*[;\n]\s*/).forEach(x=>{const m=x.match(/^(.+?)\s*[:=]\s*([ABC])\b/i);if(m)pg[m[1].trim().toLowerCase().replace(/\s+/g," ")]=m[2].toUpperCase()});if(Object.keys(pg).length)o.pgroups=pg}
     const key=(first+"|"+last+"|"+dob).toLowerCase();
     if(I.cur){const nm=(first+" "+last).toLowerCase().replace(/\s+/g," ").trim();
       const ex=S.current.find(a=>((a.first||"")+" "+(a.last||"")).toLowerCase().replace(/\s+/g," ").trim()===nm&&(!a.dob||!dob||a.dob===dob));
@@ -2650,8 +2831,9 @@ function impRows(){const I=S.imp;if(!I)return [];const col=k=>I.map[k]===""||I.m
       if(ex){const fill=(!ex.dob&&dob)||["parentName","parentPhone","parentEmail","prevGym","experience","photoURL"].some(k=>!ex[k]&&o[k])||bookDiff(ex,o);
         if(fill){o._merge=ex.id;o._add=[];o._fill=true}else o._dup=true}}
     o._badDob=g(r,"dob")!==""&&!dob;return o}).filter(o=>o.first&&o.first.split(/\s+/).length<=4&&(o.last||o.dob))}
-function bookDiff(ex,o){return (o.sessions&&o.sessions.join("|")!==bookSess(ex).join("|"))||(o.expLevel&&o.expLevel!==(ex.expLevel||""))}
-function bookPatch(ex,r,patch){if(r.sessions&&r.sessions.join("|")!==bookSess(ex).join("|"))patch.sessions=r.sessions;if(r.expLevel&&r.expLevel!==(ex.expLevel||""))patch.expLevel=r.expLevel}
+function pgDiff(ex,o){return !!o.pgroups&&Object.entries(o.pgroups).some(([k,v])=>(ex.pgroups||{})[k]!==v)}
+function bookDiff(ex,o){return (o.sessions&&o.sessions.join("|")!==bookSess(ex).join("|"))||(o.expLevel&&o.expLevel!==(ex.expLevel||""))||pgDiff(ex,o)}
+function bookPatch(ex,r,patch){if(r.sessions&&r.sessions.join("|")!==bookSess(ex).join("|"))patch.sessions=r.sessions;if(r.expLevel&&r.expLevel!==(ex.expLevel||""))patch.expLevel=r.expLevel;if(pgDiff(ex,r))patch.pgroups={...(ex.pgroups||{}),...r.pgroups}}
 function recentCurImports(){const t=Date.now()-48*36e5;return S.current.filter(a=>(a.createdAt||0)>t&&!a.fromTryout&&!Object.keys(a.stars||{}).length&&!Object.keys(a.reports||{}).length&&!(a.videos||[]).length)}
 function undoCard(){if(!isDirector())return "";const l=recentCurImports();if(!l.length)return "";
   return `<div class="lvlcard" style="margin:18px 0 0;border-color:var(--bad)"><h4>Imported by mistake?</h4><p class="help" style="margin:0 0 10px">${l.length} current athlete${l.length===1?"":"s"} added in the last 2 days (no ratings, reports or videos yet). Pick the ones to remove, then import the file again from New athletes.</p><button class="btn ghost" data-act="impUndo" style="color:var(--bad)">Review and remove ${l.length}</button></div>`}
@@ -2675,7 +2857,7 @@ function vImport(){
     ${impFields().map(([k,l])=>`<label for="imp-${k}">${l}</label>${opt(k)}`).join("")}
     <label for="imp-fmt">Date of birth format${I.fmt!=="auto"?` <span style="color:var(--ok)">· picked from your file</span>`:""}</label><select class="in" id="imp-fmt" data-impfmt="1">${[["auto","Work it out (Australian day/month first)"],["dmy","DD/MM/YYYY"],["mdy","MM/DD/YYYY (Jotform default)"]].map(([v,l])=>`<option value="${v}" ${I.fmt===v?"selected":""}>${l}</option>`).join("")}</select>
     <div class="sect">2. Check the preview</div>
-    <div class="impsum"><span class="ok">${fresh.length-merges} to add</span>${merges?`<span class="ok">${merges} already in the app, ${S.impCur?"teams or ":""}details added</span>`:""}${rows.some(r=>r.photoURL)?`<span>📷 ${rows.filter(r=>r.photoURL).length} with photos</span>`:""}${rows.some(r=>r.sessions)?`<span>🗓 ${rows.filter(r=>r.sessions).length} with sessions</span>`:""}${dups?`<span>${dups} already in the app (skipped)</span>`:""}${noDob?`<span class="warn">${noDob} with no DOB</span>`:""}${bad?`<span class="warn">${bad} DOB${bad===1?"":"s"} not understood</span>`:""}</div>
+    <div class="impsum"><span class="ok">${fresh.length-merges} to add</span>${merges?`<span class="ok">${merges} already in the app, ${S.impCur?"teams or ":""}details added</span>`:""}${rows.some(r=>r.photoURL)?`<span>📷 ${rows.filter(r=>r.photoURL).length} with photos</span>`:""}${rows.some(r=>r.sessions)?`<span>🗓 ${rows.filter(r=>r.sessions).length} with sessions</span>`:""}${rows.some(r=>r.pgroups)?`<span>👥 ${rows.filter(r=>r.pgroups).length} with groups</span>`:""}${dups?`<span>${dups} already in the app (skipped)</span>`:""}${noDob?`<span class="warn">${noDob} with no DOB</span>`:""}${bad?`<span class="warn">${bad} DOB${bad===1?"":"s"} not understood</span>`:""}</div>
     <div class="cmp" style="margin:0 0 12px"><table class="imptab">${I.cur?`<tr><th>Name</th><th>DOB</th><th>Age ${ageYear()}</th><th>Tier</th><th>Team(s)</th><th>Position</th></tr>
       ${rows.slice(0,40).map(r=>`<tr class="${r._dup?"dup":""}"><td>${esc(r.first+" "+r.last)}${r._dup?" <small>(skip)</small>":r._merge?(r._fill?" <small>(add details)</small>":" <small>(add teams)</small>"):""}</td><td class="${r._badDob?"warnc":""}">${r.dob?fmtDob(r.dob):"–"}</td><td>${r.dob?divAge(r.dob):""}</td><td>${esc(curTierName(r.tier))}</td><td>${esc(curTeamsTxt(r,", "))}</td><td>${esc(posName(r))}</td></tr>`).join("")}`
       :`<tr><th>Name</th><th>DOB</th><th>Age ${ageYear()}</th><th>Parent</th><th>Phone</th><th>Trying out</th></tr>
@@ -2747,10 +2929,13 @@ function render(){
     case "tours":html=vTours();break;
     case "import":html=vImport();break;
     case "print":html=vPrint();break;
+    case "station":html=vStation();break;
     default:html=vHome();
   }
   const y=window.scrollY;
+  const oldCam=S.view==="station"?app.querySelector("#stcam"):null;
   app.innerHTML=html;
+  if(S.view==="station"){const ph=app.querySelector("#stcam");if(oldCam&&ph&&oldCam!==ph){ph.replaceWith(oldCam);oldCam.play&&oldCam.play().catch(()=>{})}else stAttach()}
   if(sameView){
     for(const [id,v] of Object.entries(keep)){const el=document.getElementById(id);if(el&&id!=="search")el.value=v}
     window.scrollTo(0,y);
@@ -3026,7 +3211,35 @@ const actions={
   drate(el){const a=find(S.id),c=el.dataset.c,v=el.dataset.v,cur=((a.danceSkills||{})[c]||{}).level;
     B.setField(a.id,["danceSkills",c,"level"],cur===v?null:v).catch(e=>toast("Couldn't save: "+e.message))},
   div(el){S.div=el.dataset.v;render()},
-  sess(el){S.sess=el.dataset.v||"";if(!S.sess){S.div="All";S.status="All"}render();window.scrollTo(0,0)},
+  sess(el){S.sess=el.dataset.v||"";S.smode="";if(!S.sess){S.div="All";S.status="All"}render();window.scrollTo(0,0)},
+  smode(el){S.smode=S.smode===el.dataset.v?"":el.dataset.v;render()},
+  async ckTog(el){const a=find(el.dataset.id),k=el.dataset.s;if(!a)return;const on=!(a.checkin||{})[k];try{await B.setField(a.id,["checkin",k],on?Date.now():null)}catch(e){toast("Couldn't save: "+e.message)}},
+  async pgTog(el){const a=find(el.dataset.id),k=el.dataset.s;if(!a)return;const cur=(a.pgroups||{})[k]||"",nx=cur===""?"A":cur==="A"?"B":cur==="B"?"C":"";try{await B.setField(a.id,["pgroups",k],nx||null)}catch(e){toast("Couldn't save: "+e.message)}},
+  stOpen(el){const x=allSessions().find(z=>z.key===el.dataset.v);if(!x)return;S.stPick={sess:x.key,stn:S.stPick&&S.stPick.stn||(x.d==="dance"?"jumps":"running"),g:S.stPick&&S.stPick.g||"A"};stPickModal()},
+  stPk(el){S.stPick[el.dataset.k]=el.dataset.v;stPickModal()},
+  stGo(){const p=S.stPick;closeModal();S.st={sess:p.sess,stn:p.stn,g:p.g,si:0,done:[],extra:[],rec:false,now:null,novid:false};go("station")},
+  async stStart(){const st=S.st;if(!window.MediaRecorder){st.camErr="This browser can't record video. Use No video, or open the app in Safari or Chrome.";render();return}
+    if(!await stCam())return;const chunks=[];let rec;
+    try{rec=new MediaRecorder(S.stream,ST_MIME?{mimeType:ST_MIME,videoBitsPerSecond:2500000}:{videoBitsPerSecond:2500000})}catch(e){rec=new MediaRecorder(S.stream)}
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    const z=stState(),key=z.sk.key,segs=[];st.segs=segs;st.key=key;
+    rec.onstop=()=>{const type=rec.mimeType||ST_MIME||"video/webm",blob=new Blob(chunks,{type}),ext=/mp4/.test(type)?"mp4":"webm";if(segs.length)stUpload(blob,segs,key,ext)};
+    rec.start(1000);S.stRec=rec;st.rec=true;st.novid=false;st.t0=performance.now();st.turn=0;
+    clearInterval(S.stTick);S.stTick=setInterval(()=>{const e=document.getElementById("sttime");if(e){const t=Math.floor(stT());e.textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}},500);render()},
+  stNoVid(){S.st.novid=!S.st.novid;render()},
+  async stRes(el){const st=S.st,z=stState();if(!z||!z.sk)return;const id=st.now;const a=id&&find(id);if(!a){toast("Tap the athlete who's up first");return}
+    const r=el.dataset.r,v=el.dataset.v!=null?+el.dataset.v:null;
+    if(st.rec&&r!=="skip"){const t=stT();st.segs.push({id,t0:Math.max(0,st.turn-1),t1:t+0.7,r,v});st.turn=t}else if(st.rec)st.turn=stT();
+    if(r!=="skip"||!ldRes(a,z.sk.key))await stSaveRes(a,z.sk.key,r,v);
+    if(!st.done.includes(id))st.done.push(id);st.now=null;
+    const z2=stState();if(!z2.pending.length&&st.rec){actions.stStop();return}render()},
+  stPickA(el){const st=S.st,id=el.dataset.id;const z=stState();const row=z&&z.rows.find(r=>r.a.id===id);if(!row)return;
+    if(!row.ok&&!st.extra.includes(id))st.extra.push(id);st.done=st.done.filter(x=>x!==id);st.now=id;if(st.rec)st.turn=stT();render()},
+  stStop(){const st=S.st;if(S.stRec&&S.stRec.state!=="inactive")S.stRec.stop();clearInterval(S.stTick);st.rec=false;const z=stState();
+    if(z&&!z.pending.length){st.si++;st.done=[];st.now=null}render()},
+  stNext(){S.st.si++;S.st.done=[];S.st.now=null;S.st.novid=false;render()},
+  stGoSkill(el){if(S.st.rec){toast("End the round first");return}S.st.si=+el.dataset.v;S.st.done=[];S.st.now=null;render()},
+  stExit(){if(S.st&&S.st.rec){actions.stStop()}const k=S.st&&S.st.sess;stKill();S.st=null;S.mode="tryouts";go("home",{sess:k||""})},
   status(el){S.status=el.dataset.v;render()},
   vfilter(el){S.vfilter=el.dataset.v;render()},
   toggleCompare(){S.compareMode=!S.compareMode;S.compareSel=[];render()},
@@ -3091,13 +3304,13 @@ const actions={
   playVid(el){
     const a=find(S.id);const v=(a.videos||[]).find(x=>String(x.at)===el.dataset.at);if(!v)return;
     openModal(`<h3>${esc(skillName(v.skill))} <span class="sub">· ${fmtDay(v.at)}</span></h3>
-      ${isPhoto(v)?`<img src="${esc(v.url)}" alt="" style="width:100%;max-height:66vh;object-fit:contain;border-radius:14px;background:#111;display:block;margin-bottom:12px">`:`<video src="${esc(v.url)}" controls autoplay playsinline></video>`}
+      ${isPhoto(v)?`<img src="${esc(v.url)}" alt="" style="width:100%;max-height:66vh;object-fit:contain;border-radius:14px;background:#111;display:block;margin-bottom:12px">`:`<video src="${esc(v.url)}${v.t1?`#t=${v.t0||0},${v.t1}`:""}" ${v.t1?`data-t0="${v.t0||0}" data-t1="${v.t1}" ontimeupdate="segStop(this)"`:""} controls autoplay playsinline></video>`}
       <p class="sub" style="margin-bottom:14px">${esc(skillCat(v.skill))}${v.by?" · added by "+esc(v.by):""}</p>
       <div class="row"><button class="btn danger" data-act="delVid" data-at="${v.at}">Delete</button><button class="btn ghost" data-act="closeModal">Close</button></div>`);
   },
   async delVid(el){
     const a=find(S.id);const v=(a.videos||[]).find(x=>String(x.at)===el.dataset.at);if(!v)return;
-    closeModal();if(!await ask("Delete this video?"))return;await B.removeFromList(a.id,"videos",v);await B.deleteFile(v.path);toast("Video deleted");
+    closeModal();if(!await ask("Delete this video?"))return;await B.removeFromList(a.id,"videos",v);if(!v.shared)await B.deleteFile(v.path);toast("Video deleted");
   },
   async pickVideo(el){
     const skill=document.getElementById("vSkill").value,id=el.dataset.id;
