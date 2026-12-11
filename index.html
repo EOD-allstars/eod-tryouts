@@ -1043,7 +1043,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v51";
+const APP_VERSION="v52";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1257,8 +1257,8 @@ function sessSummary(x){
       const f=t=>t?`<span class="lv ${t.sp?"sp":""}">${esc(t.t)}${t.sp?" (spot)":""}</span>`:"–";
       return `<tr><td><button data-act="open" data-id="${a.id}" style="all:unset;cursor:pointer"><b>${esc(fullName(a))}</b>${isCur(a)?" <small style='color:var(--mut)'>current</small>":""}</button></td><td>${f(sd)}</td><td>${f(rn)}</td><td>${j!=null?j.toFixed(1):"–"}</td><td>${clips||"–"}</td></tr>`}).join("")}</tbody></table>`}).join("")
     +`<p class="help" style="margin:6px 18px">Standing and running show the highest level landed. Jumps is the average score out of 5.</p>`}
-function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel)return "";
-  return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}</div>`}
+function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel&&!a.dayNote)return "";
+  return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}${a.dayNote?`<div><span>Parent note:</span> ${esc(a.dayNote)}</div>`:""}${a.commitment?`<div><span>Commitment:</span> ${esc(a.commitment)}</div>`:""}${a.age27&&!a.dob?`<div><span>Age in 2027:</span> ${esc(String(a.age27))} (no DOB yet)</div>`:""}</div>`}
 function curTile(a){const st=curStatus(a);
   return `<button class="tile" data-act="open" data-id="${a.id}">
     <div class="ph ${grad(a)}">${a.cnum?`<span class="num">${curCode(a)}</span>`:""}${photoHtml(a)}<span class="badge b-${st}">${CUR_SHORT[st]}</span></div>
@@ -1277,7 +1277,8 @@ function sessBody(){const ss=allSessions(),none=S.athletes.filter(a=>!bookSess(a
       <div class="sc-top"><div><span class="sc-pill">${x.d==="dance"?"Dance":"Cheer"}</span><span class="sc-name">${esc(x.age)} <small>yrs</small></span></div><div class="sc-num">${n}<small>athlete${n===1?"":"s"}</small></div></div>
       <div class="sc-faces">${x.list.slice(0,6).map(face).join("")}${n>6?`<span class="more">+${n-6}</span>`:""}</div>
       <div class="sc-foot"><span class="sc-bar"><i style="width:${pct}%"></i></span><span>${done}/${n} assessed</span>${nc?`<span class="sc-cur">${nc} current</span>`:""}</div></button>`};
-  return `<div class="sessh"><h3>Placement day<small>${ss.length} sessions · ${total} athletes booked</small></h3><span class="legend"><span><i style="background:var(--pink)"></i>Cheer</span><span><i style="background:#6f55d6"></i>Dance</span></span></div>
+  const jc=jfCfg(),jline=isDirector()?`<div class="sub" style="margin:-6px 18px 10px">${jc.key?`Jotform bookings synced ${esc(jfAgo(jc.last))} · <button data-act="jfNow" style="all:unset;cursor:pointer;color:var(--pink);font-weight:800">Sync now</button>`:`<button data-act="go" data-v="settings" style="all:unset;cursor:pointer;color:var(--pink);font-weight:800">Connect Jotform</button> to add new bookings automatically`}</div>`:"";
+  return `<div class="sessh"><h3>Placement day<small>${ss.length} sessions · ${total} athletes booked</small></h3><span class="legend"><span><i style="background:var(--pink)"></i>Cheer</span><span><i style="background:#6f55d6"></i>Dance</span></span></div>${jline}
     ${ss.length?`<div class="stl">${times.map(t=>{const m=String(t.time).match(/^(\d{1,2}:\d{2})\s*(am|pm)?/i);return `<div class="srow"><div class="stime">${esc(m?m[1]:t.time)}${m&&m[2]?`<small>${esc(m[2].toUpperCase())}</small>`:""}</div><div class="scards">${t.list.map(card).join("")}</div></div>`}).join("")}</div>`
       :`<div class="empty"><b>No sessions yet</b>Import the booking file from New athletes to add each athlete's session.</div>`}
     <div class="sfoot"><button class="viewall" data-act="sess" data-v="all">View all tryout athletes (${S.athletes.length})</button>${none.length?`<button class="nosess" data-act="sess" data-v="none"><b>${none.length}</b> not booked in a session ›</button>`:""}</div>`}
@@ -2252,6 +2253,51 @@ async function stUpload(blob,segs,key,ext){const ts=Date.now(),first=segs[0].id,
     toast(`Round saved · ${segs.length} clip${segs.length===1?"":"s"} ✦`)}
   catch(e){toast("Round upload failed: "+e.message)}
   S.stUp=S.stUp.filter(j=>j!==job);if(S.view==="station")render()}
+/* ---------- Jotform booking sync ---------- */
+const JF_FORM="263021253107039";
+function jfCfg(){const j=(S.settings&&S.settings.jotform)||{};return {key:j.key||"",form:j.form||JF_FORM,base:j.base||"https://api.jotform.com",seen:j.seen||{},last:j.last||0,lastN:j.lastN||0,err:j.err||""}}
+function jfGet(url){return fetch(url).then(r=>{if(!r.ok)throw new Error("Jotform said "+r.status);return r.json()}).catch(e=>{
+  if(e&&/Jotform said/.test(e.message))throw e;
+  return new Promise((res,rej)=>{const cb="jfcb"+Date.now()+Math.floor(Math.random()*1e4),sc=document.createElement("script");const t=setTimeout(()=>{delete window[cb];sc.remove();rej(new Error("Couldn't reach Jotform"))},20000);
+    window[cb]=d=>{clearTimeout(t);delete window[cb];sc.remove();res(d)};sc.onerror=()=>{clearTimeout(t);delete window[cb];sc.remove();rej(new Error("Couldn't reach Jotform"))};sc.src=url+(url.includes("?")?"&":"?")+"callback="+cb;document.head.appendChild(sc)})})}
+function jfAns(sub){const A=sub.answers||{},list=Object.values(A);
+  const by=(nm,re)=>list.find(q=>q.name===nm)||list.find(q=>re&&re.test(String(q.text||"")));
+  const val=q=>q?q.answer:undefined;
+  const nm=val(by("q3_fullname1",/full name/i))||{};const first=String(nm.first||"").trim(),last=String(nm.last||"").trim();
+  const arr=v=>Array.isArray(v)?v:v&&typeof v==="object"?Object.values(v):v?String(v).split(/\n|;\s*/):[];
+  const str=v=>v==null?"":typeof v==="object"?Object.values(v).filter(Boolean).join(", "):String(v).trim();
+  const reg=str(val(by("q8_radio6",/register for/i)));const ph=arr(val(by("q10_fileupload8",/headshot|photo/i))).find(x=>/^https?:/.test(x))||"";
+  const ad=val(by("q5_address3",/address/i))||{};
+  return {first,last,age:str(val(by("q4_number2",/age in/i))),email:str(val(by("q7_email5",/email/i))),phone:str(val(by("mobileNumber",/mobile/i))),
+    reg,type:/both/i.test(reg)?"both":/dance/i.test(reg)?"dance":/cheer/i.test(reg)?"cheer":"",expLevel:str(val(by("q9_radio7",/experience level/i))),
+    gym:str(val(by("whatGymstudio",/gym\/studio|studio/i))),note:str(val(by("isThere",/comfortable/i))),insta:str(val(by("athleteInstagram",/instagram/i))),
+    commit:arr(val(by("whichCommitment",/commitment/i))).join("; "),sessions:arr(val(by("whatSessions",/sessions/i))).map(x=>String(x).trim()).filter(Boolean),
+    photo:ph,address:typeof ad==="object"?[ad.addr_line1,ad.addr_line2,ad.city,ad.state,ad.postal].filter(Boolean).join(", "):str(ad)}}
+function jfNorm(f,l){return (f+" "+l).toLowerCase().replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim()}
+async function jfSync(manual){const c=jfCfg();if(!isDirector()||!c.key){if(manual)toast(c.key?"Only directors can sync bookings":"Add your Jotform API key in Settings first");return}
+  if(jfSync.busy)return;jfSync.busy=true;if(manual)toast("Checking Jotform for new bookings…");
+  try{const url=`${c.base.replace(/\/$/,"")}/form/${encodeURIComponent(c.form)}/submissions?apiKey=${encodeURIComponent(c.key)}&limit=1000&orderby=created_at`;
+    const d=await jfGet(url);if(!d||d.responseCode&&d.responseCode!==200)throw new Error((d&&d.message)||"Jotform didn't send bookings");
+    const subs=(d.content||[]).filter(x=>x&&x.id&&x.status!=="DELETED");
+    const linked=new Set(allAth().map(a=>a.jfId).filter(Boolean));let nNew=0,nUpd=0;const seen={};
+    for(const sub of subs){if(linked.has(sub.id)||c.seen[sub.id])continue;const j=jfAns(sub);if(!j.first){seen[sub.id]=1;continue}
+      const key=jfNorm(j.first,j.last),ex=allAth().find(a=>!a.jfId&&jfNorm(a.first||"",a.last||"")===key);
+      const extra={jfId:sub.id,jfAt:Date.parse((sub.created_at||"").replace(" ","T"))||Date.now()};
+      if(j.note)extra.dayNote=j.note;if(j.insta)extra.instagram=j.insta;if(j.commit)extra.commitment=j.commit;if(j.age)extra.age27=+j.age||j.age;if(j.address)extra.address=j.address;
+      if(ex){const patch={...extra};const ss=[...new Set([...bookSess(ex),...j.sessions])];if(ss.join("|")!==bookSess(ex).join("|"))patch.sessions=ss;
+        if(j.expLevel&&!ex.expLevel)patch.expLevel=j.expLevel;if(j.photo&&!ex.photoURL)patch.photoURL=j.photo;
+        if(j.phone&&!ex.parentPhone)patch.parentPhone=j.phone;if(j.email&&!ex.parentEmail)patch.parentEmail=j.email;if(!isCur(ex)&&j.gym&&!ex.prevGym)patch.prevGym=j.gym;
+        await B.updateAthlete(ex.id,patch);nUpd++}
+      else{const dd={first:j.first,last:j.last,dob:"",parentName:"",parentPhone:j.phone,parentEmail:j.email,prevGym:j.gym,experience:j.expLevel,medical:"",expLevel:j.expLevel,sessions:j.sessions,...extra};
+        if(j.type)dd.tryoutType=j.type;if(j.photo)dd.photoURL=j.photo;dd.cnum=nextCnum();dd.pcode=genPcode();
+        await B.createAthlete("jf"+sub.id,dd);nNew++}
+      seen[sub.id]=1;linked.add(sub.id)}
+    for(const k of Object.keys(seen))await B.setSetting(["jotform","seen",k],1);
+    await B.setSetting(["jotform","last"],Date.now());await B.setSetting(["jotform","lastN"],subs.length);await B.setSetting(["jotform","err"],null);
+    if(nNew||nUpd)toast(`Jotform: ${nNew} new booking${nNew===1?"":"s"} added${nUpd?`, ${nUpd} matched to athletes already in the app`:""} ✦`);else if(manual)toast("No new bookings");}
+  catch(e){if(manual)toast("Jotform sync failed: "+e.message);try{await B.setSetting(["jotform","err"],String(e.message||e).slice(0,140))}catch(x){}}
+  jfSync.busy=false}
+function jfAgo(t){if(!t)return "never";const m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" hr ago":new Date(t).toLocaleDateString()}
 function stPickModal(){const p=S.stPick,x=allSessions().find(z=>z.key===p.sess);if(!x)return;
   const html=`<div class="stpick"><h3 style="margin:0 0 4px">Start a station</h3><div class="sub">${esc(x.label)}${x.time?" · "+esc(x.time):""}</div>
     <h4>Station</h4><div class="chips">${Object.entries(LADDER).map(([k,L])=>`<button class="chip ${p.stn===k?"on":""}" data-act="stPk" data-k="stn" data-v="${k}">${esc(L.name)}</button>`).join("")}</div>
@@ -2885,6 +2931,13 @@ function vSettings(){
     <div class="sect">You</div>
     <label for="s-coach">Your name (shown on notes and videos)</label><input class="in" id="s-coach" value="${esc(coachName())}" data-keep>
     <div class="sub" style="margin:-4px 2px 12px">Logged in as ${esc(S.user?S.user.email:"")}</div>
+    ${isDirector()?`<div class="sect">Jotform bookings</div>
+    <div class="help" style="margin-bottom:8px">New placement day bookings are added automatically when a director opens the app (and every 10 minutes while it's open). Use a <b>read-only</b> API key: Jotform → Settings → API → Create new key → Read access.</div>
+    <label for="s-jfkey">Jotform API key</label><input class="in" id="s-jfkey" value="${esc(jfCfg().key)}" autocomplete="off" data-keep>
+    <label for="s-jfform">Booking form ID</label><input class="in" id="s-jfform" value="${esc(jfCfg().form)}" inputmode="numeric" data-keep>
+    <label for="s-jfbase">Jotform server</label><select class="in" id="s-jfbase" data-keep>${[["https://api.jotform.com","Standard (api.jotform.com)"],["https://eu-api.jotform.com","EU (eu-api.jotform.com)"],["https://hipaa-api.jotform.com","HIPAA (hipaa-api.jotform.com)"]].map(([v,l])=>`<option value="${v}" ${jfCfg().base===v?"selected":""}>${l}</option>`).join("")}</select>
+    <div class="sub" style="margin:-4px 2px 10px">Last checked: ${esc(jfAgo(jfCfg().last))}${jfCfg().lastN?` · ${jfCfg().lastN} bookings on the form`:""}${jfCfg().err?` · <span style="color:var(--bad)">Last error: ${esc(jfCfg().err)}</span>`:""}</div>
+    <div style="display:flex;gap:8px;margin-bottom:18px"><button class="btn ghost" data-act="jfSave" style="flex:1">Save Jotform key</button><button class="btn" data-act="jfNow" style="flex:1">Sync now</button></div>`:""}
     <div class="sect">Season</div>
     <label for="s-season">Season name</label><input class="in" id="s-season" value="${esc(st.season)}" data-keep>
     <label for="s-asat">Ages and divisions are worked out as at (age shown is their age on this date)</label><input class="in" id="s-asat" type="date" value="${esc(st.ageAsAt)}" data-keep>
@@ -3220,6 +3273,9 @@ const actions={
     B.setField(a.id,["danceSkills",c,"level"],cur===v?null:v).catch(e=>toast("Couldn't save: "+e.message))},
   div(el){S.div=el.dataset.v;render()},
   sess(el){S.sess=el.dataset.v||"";S.smode="";if(!S.sess){S.div="All";S.status="All"}render();window.scrollTo(0,0)},
+  async jfSave(){const v=id=>(document.getElementById(id)||{}).value||"";const key=v("s-jfkey").trim(),form=v("s-jfform").trim()||JF_FORM,base=v("s-jfbase")||"https://api.jotform.com";
+    try{await B.setSetting(["jotform","key"],key||null);await B.setSetting(["jotform","form"],form);await B.setSetting(["jotform","base"],base);toast("Jotform settings saved");if(key)setTimeout(()=>jfSync(true),300)}catch(e){toast("Couldn't save: "+e.message)}},
+  async jfNow(){await jfSync(true);render()},
   smode(el){S.smode=S.smode===el.dataset.v?"":el.dataset.v;render()},
   async ckTog(el){const a=find(el.dataset.id),k=el.dataset.s;if(!a)return;const on=!(a.checkin||{})[k];try{await B.setField(a.id,["checkin",k],on?Date.now():null)}catch(e){toast("Couldn't save: "+e.message)}},
   async pgTog(el){const a=find(el.dataset.id),k=el.dataset.s;if(!a)return;const cur=(a.pgroups||{})[k]||"",nx=cur===""?"A":cur==="A"?"B":cur==="B"?"C":"";try{await B.setField(a.id,["pgroups",k],nx||null)}catch(e){toast("Couldn't save: "+e.message)}},
@@ -3559,7 +3615,7 @@ applyTeams();
     B.listen(list=>{
       S.athletes=list;setTimeout(fixCnums,800);
       const first=!S.ready;S.ready=true;
-      if(first){go("home");return}
+      if(first){go("home");setTimeout(()=>jfSync(false),4000);clearInterval(S.jfT);S.jfT=setInterval(()=>{if(document.visibilityState==='visible')jfSync(false)},10*60000);return}
       if(!FORM_VIEWS.includes(S.view))render();
     },st=>{
       S.settings={...clone(DEFAULT_SETTINGS),...(st||{})};applyTeams();
