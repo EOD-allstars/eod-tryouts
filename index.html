@@ -29,7 +29,7 @@
   --num:"Anton","Impact","Arial Narrow",sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden}
+html,body{color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden;overflow-x:clip}
 html{background:var(--bg)}
 body{min-height:100vh;background:
   radial-gradient(120% 60% at 15% 10%,rgba(255,255,255,.95),rgba(255,255,255,0) 60%),
@@ -423,6 +423,23 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .namebar p{font-size:11.5px;color:var(--mut);margin-top:3px}
 .namebar .tags{justify-content:flex-start;margin:7px 0 0}
 .namebar .teamsel{flex:none;max-width:44%;font-size:16px;font-weight:700;padding:6px 10px;text-overflow:ellipsis}
+.pcam.pcon{left:10px;right:auto}
+.pstick{position:sticky;top:0;z-index:6;padding-top:env(safe-area-inset-top,0px);background:var(--bg);padding-bottom:2px;box-shadow:0 6px 10px -8px rgba(0,0,0,.15)}
+.teamback{margin:0 18px 8px}.teamback .linkbtn{font-size:14px;font-weight:800;color:var(--pink);text-decoration:none;padding:4px 0}
+.pstick .tabs{position:static;margin-bottom:10px}
+.phead{display:flex;align-items:center;gap:10px;margin:0 18px 6px;padding:8px 12px;background:var(--white);border:1px solid var(--line);border-radius:14px}
+.phead b{display:block;font-size:14px}.phead small{color:var(--mut);font-size:11.5px}
+.bch{display:none;margin:0 24px 10px;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:16px;color:var(--pink)}
+.tabs .wideonly{display:none}
+.bothcols.two.sel-skills .bc-dance,.bothcols.two.sel-dance .bc-skills{display:none}
+@media(min-width:760px){
+  .tabs .narrowonly{display:none}.tabs .wideonly{display:block}
+  .bothcols.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:start}
+  .bothcols.two .bc{display:block!important}.bothcols.two .bch{display:block;margin:0 12px 10px}
+  .bothcols.two .skillcols{columns:1!important;padding:0 10px!important;display:block}
+  .bothcols.two .notecard{margin-left:10px;margin-right:10px}
+  .tabs{max-width:none!important;margin:0 24px 14px!important}
+}
 .profcols{display:grid;grid-template-columns:44% minmax(0,1fr);gap:12px;padding:0 18px;margin-bottom:16px}
 .pphoto{position:relative;aspect-ratio:2/3;border-radius:18px;overflow:hidden;border:3px solid #fff;box-shadow:var(--shadow);max-width:100%}
 .pphoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1076,7 +1093,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v64";
+const APP_VERSION="v67";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1187,7 +1204,7 @@ function ageTxt(dob){return dob?`Age ${divAge(dob)}`:""}
 function skillName(key){if(!key||key==="general")return "General";const i=key.indexOf("|");return i<0?key:key.slice(i+1)}
 function skillCat(key){if(!key||key==="general")return "General";const i=key.indexOf("|");return i<0?"General":key.slice(0,i)}
 function danceDone(a){const d=a.danceSkills||{};return DANCE_CATS.some(c=>d[c.id]&&d[c.id].level)}
-function statusOf(a){if(!doneOf(a,"assessment"))return "assess";if(!doneOf(a,"teams"))return "suggest";if(!approvedAll(a))return "approve";return "complete"}
+function statusOf(a){if(!doneOf(a,"assessment")&&!tryDone(a))return "assess";if(!doneOf(a,"teams"))return "suggest";if(!approvedAll(a))return "approve";return "complete"}
 function isCheer(a){return a.tryoutType==="cheer"||a.tryoutType==="both"||(!a.tryoutType&&(Object.keys(a.skills||{}).length>0||(a.videos||[]).some(v=>skillCat(v.skill)!=="Dance")||hasLevels(a)))}
 function isDance(a){return a.tryoutType==="dance"||a.tryoutType==="both"}
 function myEmail(){return ((S.user&&S.user.email)||"").toLowerCase()}
@@ -1271,7 +1288,6 @@ function topLvl(a,stn){const L=LADDER[stn],cat=ldCat(stn);let spot=null;
   return spot}
 function jumpAvg(a){const cat=ldCat("jumps"),v=LADDER.jumps.levels[0][1].map(n=>techOf(a,cat+"|"+n)).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
 function sessMembers(x,g){return x.list.filter(a=>g===undefined||pgOf(a,x)===g).slice().sort((p,q)=>(isCur(p)-isCur(q))||((p.num||999)-(q.num||999))||(p.first||"").localeCompare(q.first||""))}
-function tagTile(html,cls,badge){return `<div class="tw ${cls}">${badge}${html}</div>`}
 function sessDetail(x){const m=S.smode||"",all=sessMembers(x),nck=all.filter(a=>ckOf(a,x)).length;
   const bar=`<div class="sbar"><button class="${m==="checkin"?"on":""}" data-act="smode" data-v="checkin">✓ Check-in ${nck}/${all.length}</button><button class="${m==="groups"?"on":""}" data-act="smode" data-v="groups">Edit groups</button><button class="${m==="summary"?"on":""}" data-act="smode" data-v="summary">Summary</button></div><button class="starttry" data-act="${x.d==="dance"?"dgOpen":"tsOpen"}" data-v="${esc(x.key)}">▶ Start tryout</button>`;
   const help=m==="checkin"?`<div class="smhelp">Tap each athlete as they arrive. Stations only show checked-in athletes once anyone is checked in. Tap <b>✓ Check-in</b> again when done.</div>`
@@ -1309,21 +1325,6 @@ function tdList(list){const f=S.tdf||"all",none=a=>!bookSess(a).length;
     ${l.length?`<div class="tdlist"><div class="tdhead"><span>✓</span><span>Athlete</span><span>Age</span><span>Type</span><span>Experience</span></div>${l.map(tdRow).join("")}</div>`
       :`<div class="empty">${f==="done"?"No one ticked off yet.":f==="todo"?"Everyone's done ✦":"No one here."}</div>`}
     <p class="help" style="margin:8px 18px">Athletes tick off automatically once they've done all three cheer stations (and, for dance, have something marked in Flexibility, Centre and Across the floor plus a choreography rating). Tap the circle to tick or untick by hand.</p>`}
-function chHtml(){const c=S.chg,x=allSessions().find(z=>z.key===c.sess);if(!x)return "";
-  const sec=[...PG,""].map(g=>{const l=sessMembers(x,g);if(!l.length)return "";
-    return `<div class="chgh"><b>${esc(pgLabel(x,g))}</b><button class="linkbtn" data-act="chAll" data-v="${g}">Select all</button></div><div class="chips" style="flex-wrap:wrap;margin:0 0 6px">${l.map(a=>`<button class="chip ${c.ids.includes(a.id)?"on":""}" data-act="chPick" data-id="${a.id}">${c.ids.includes(a.id)?"✓ ":""}${esc(fullName(a))}</button>`).join("")}</div>`}).join("");
-  const opts=[[DANCE_CHOREO,"Choreography"],...DANCE_SKILLS.flatMap(c=>c.items.map(n=>[c.cat+"|"+n,n])),[DANCE_ADD,"Additional skill"]];
-  return `<div class="mhead"><div><h3 style="margin:0">Film a group</h3><div class="sub">${esc(x.label)} · one clip, saved to everyone picked</div></div><button class="icon" data-act="closeModal" aria-label="Close">✕</button></div>
-    <div class="chgh"><b>1. What are you filming?</b></div>
-    <div class="chips" style="flex-wrap:wrap;margin:0 0 6px">${opts.map(([k,n])=>`<button class="chip ${c.key===k?"on":""}" data-act="chKey" data-v="${esc(k)}">${c.key===k?"✓ ":""}${esc(n)}</button>`).join("")}</div>
-    <div class="chgh" style="margin-top:14px"><b>2. Who's in the clip?</b></div>
-    <p class="help" style="margin:0 0 6px">3 to 5 at a time works best so you can see everyone. Rate or tick each dancer afterwards on their profile or in Group assessments.</p>
-    ${sec}<button class="btn" data-act="chFilm" ${c.ids.length?"":"disabled"} style="width:100%;margin-top:10px">🎥 Film ${esc(skillName(c.key))} · ${c.ids.length||""} dancer${c.ids.length===1?"":"s"}</button>`}
-async function chUpload(ids,file,key){key=key||DANCE_CHOREO;const ts=Date.now(),first=ids[0],ext=((file.name||"").split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"mp4",path=`athletes/${first}/videos/group_${ts}.${ext}`;
-  const dur=await videoDuration(file),th=await videoThumb(file);toast(`Uploading group clip for ${ids.length}…`);
-  try{const url=await B.uploadFile(path,file,()=>{});let i=0;
-    for(const id of ids){if(find(id))await B.addToList(id,"videos",{url,path,skill:key,at:ts+(i++),by:coachName(),dur:Math.round(dur)||0,shared:true,group:ids.length,...(th?{th}:{})})}
-    toast(`${skillName(key)} clip saved to ${ids.length} athlete${ids.length===1?"":"s"} ✦`)}catch(e){toast("Upload failed: "+e.message)}}
 /* ---------- Dance: film one at a time ---------- */
 function dgCats(){return [...DANCE_SKILLS.map(c=>({name:c.name,skills:c.items.map(n=>({key:c.cat+"|"+n,name:n}))})),{name:"Choreography",skills:[{key:DANCE_CHOREO,name:"Choreography"}]}]}
 function dgMembers(sess){const x=allSessions().find(z=>z.key===sess);if(!x)return [];let l=[...PG,""].flatMap(k=>sessMembers(x,k).map(a=>({id:a.id,g:k})));
@@ -1641,7 +1642,7 @@ function vHome(){
     <select class="sortsel" id="sortSel" aria-label="Sort">${[["num","Tryout #"],["first","First name"],["last","Last name"],["age","Age"],["status","Status"]].map(([v,l])=>`<option value="${v}" ${S.sort===v?"selected":""}>↕ ${l}</option>`).join("")}</select></div>
   ${showSess||(S.sess==="all"&&!S.compareMode&&S.div==="All"&&S.status==="All")?"":`<div class="chips">${divs.map(d=>`<button class="chip ${S.div===d?"on":""}" data-act="div" data-v="${esc(d)}">${esc(d)}</button>`).join("")}</div>`}
   ${showSess||(S.sess==="all"&&!S.compareMode&&S.div==="All"&&S.status==="All")?"":`<div class="chips">${sts.map(([v,t])=>`<button class="chip ${v==="All"?"gold":"st-"+v} ${S.status===v?"on":""}" data-act="status" data-v="${v}">${t}</button>`).join("")}</div>`}
-  ${showSess?sessBody()+`<div class="botstats"><h4>Assessment progress</h4><div class="stats four">${STATUS_ORDER.map(k=>`<button class="stat" data-act="status" data-v="${k}"><b style="color:${COL[k]}">${cnt(k)}</b><small>${STATUS_SHORT[k]}</small></button>`).join("")}</div></div>`
+  ${showSess?sessBody()
     :S.sess==="all"&&!S.compareMode&&S.div==="All"&&S.status==="All"?`<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>All tryout athletes</h3><span>${list.length}</span></div>${tdList(list)}`
     :`${S.sess==="all"&&!S.q.trim()?`<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>All tryout athletes</h3><span>${list.length}</span></div>`:""}${list.length?`<div class="grid">${list.map(tile).join("")}</div>`:
     `<div class="empty">${all.length?"<b>No matches</b>Try a different filter or search.":"<b>No athletes yet</b>Tap + to add your first tryout athlete."}</div>`}`}
@@ -1654,7 +1655,7 @@ function tile(a){
   return `<button class="tile ${sel?"sel":""}" data-act="${S.compareMode?"cmpSel":"open"}" data-id="${a.id}">
     <div class="ph ${grad(a)}"><span class="num">${pad3(a.num)}</span>${photoHtml(a)}<span class="badge b-${st}">${STATUS_SHORT[st]}</span></div>
     ${S.compareMode?`<span class="check">${sel?"✓":""}</span>`:""}
-    <h4>${esc(fullName(a))}</h4><p>${a.dob?`${ageTxt(a.dob)} · ${esc(divLabel(a))}`:"No DOB"}</p>${bookType(a)?`<p class="bk">${esc(bookType(a))}${expShort(a)?" · "+esc(expShort(a)):""}</p>`:""}${a.team?`<p class="tteam">★ ${esc(a.team)}</p>`:""}${checklist(a)}</button>`;
+    <h4>${esc(fullName(a))}</h4><p>${a.dob?`${ageTxt(a.dob)} · ${esc(divLabel(a))}`:"No DOB"}</p>${bookType(a)?`<p class="bk">${esc(bookType(a))}${expShort(a)?" · "+esc(expShort(a)):""}</p>`:""}${a.team?`<p class="tteam">★ ${esc(a.team)}</p>`:""}</button>`;
 }
 
 function expCard(a){
@@ -1683,14 +1684,16 @@ function vProfile(){
   const ts=teamSummary(a);
   const teamSel=ts?`<button class="teamchip ${approvedAll(a)?"fin":""}" data-act="tab" data-v="teams">${esc(ts)}</button>`:`<button class="teamchip ghost" data-act="tab" data-v="teams">★ Pick team</button>`;
   const sc=!a.tryoutType||isCheer(a),sd=!a.tryoutType||isDance(a);
-  const tabs=[];
-  if(sc)tabs.push(["skills","Cheer skills"]);
-  if(sd)tabs.push(["dance","Dance skills"]);
-  tabs.push(["teams","Team selection"]);
+  const both=sc&&sd,tabs=[];
+  if(both)tabs.push(["skills","Cheer + Dance","wideonly"]);
+  if(sc)tabs.push(["skills","Cheer",both?"narrowonly":""]);
+  if(sd)tabs.push(["dance","Dance",both?"narrowonly":""]);
   if(S.tab==="notes")S.tab="teams";
-  if(!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+  if(S.tab!=="teams"&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
   let body="";
-  if(S.tab==="skills")body=assessBar(a)+tSkills(a);else if(S.tab==="dance")body=assessBar(a)+tDance(a);else body=tTeams(a);
+  if(S.tab==="teams")body=`<div class="teamback"><button class="linkbtn" data-act="tab" data-v="${sc?"skills":"dance"}">‹ Back to skills</button></div>`+tTeams(a);
+  else body=`<div class="bothcols ${both?"two":""} sel-${S.tab}">${sc?`<div class="bc bc-skills"><div class="bch">Cheer</div>${tSkills(a)}</div>`:""}${sd?`<div class="bc bc-dance"><div class="bch">Dance</div>${tDance(a)}</div>`:""}</div>`;
+  const stab=(S.tab==="dance"||S.tab==="skills")&&both;
   return `
   <div class="hero">
     <button class="icon back" data-act="go" data-v="${S.backTo||(S.fromClass?"class":"home")}" aria-label="Back">‹</button>
@@ -1703,11 +1706,11 @@ function vProfile(){
     ${teamSel}</div>
   <div class="profcols">
     <div class="pcol"><div class="pphoto ${grad(a)}"><span class="num">${pad3(a.num)}</span>${a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" data-i="${esc(initials(a))}" data-cls="ini" onerror="imgFail(this)">`:`<span class="ini">${esc(initials(a))}</span>`}
-      <button class="pcam" data-act="photo" aria-label="Change photo">📷</button></div>
-      <button class="btn ghost cbtn ${doneOf(a,"contact")?"cdone":""}" data-act="contact">☎ Contact info${doneOf(a,"contact")?" ✓":""}</button></div>
+      <button class="pcam" data-act="photo" aria-label="Change photo">📷</button><button class="pcam pcon" data-act="contact" aria-label="Contact info">☎</button></div></div>
     <div class="expwrap">${expCard(a)}</div>
   </div>
-  <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${t}</button>`).join("")}</div>
+  <div class="pstick"><div class="phead">${thumb(a,34)}<div><b>${esc(fullName(a))}</b><small>${pad3(a.num)}${aAge(a)!=null?" · "+aAge(a)+" yrs":""}${bookType(a)?" · "+esc(bookType(a)):""}${sessOf(a).map(x=>pgOf(a,x)?` · ${esc(x.d==="dance"?"Dance":"Cheer")} grp ${pgOf(a,x)}`:"").join("")}</small></div></div>
+  ${tabs.length>1||S.tab==="teams"?`<div class="tabs">${S.tab==="teams"?`<button class="on">Team selection</button>`:tabs.map(([k,t,c])=>`<button class="${c} ${S.tab===k||(c==="wideonly"&&stab)?"on":""}" data-act="tab" data-v="${k}">${t}</button>`).join("")}</div>`:""}</div>
   ${body}`;
 }
 function tInfo(a){
@@ -2436,13 +2439,6 @@ async function jfSync(manual){const c=jfCfg();if(!isDirector()||!c.key){if(manua
   catch(e){if(manual)toast("Jotform sync failed: "+e.message);try{await B.setSetting(["jotform","err"],String(e.message||e).slice(0,140))}catch(x){}}
   jfSync.busy=false}
 function jfAgo(t){if(!t)return "never";const m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" hr ago":new Date(t).toLocaleDateString()}
-function stPickModal(){const p=S.stPick,x=allSessions().find(z=>z.key===p.sess);if(!x)return;
-  const html=`<div class="stpick"><h3 style="margin:0 0 4px">Start a station</h3><div class="sub">${esc(x.label)}${x.time?" · "+esc(x.time):""}</div>
-    <h4>Station</h4><div class="chips">${Object.entries(LADDER).map(([k,L])=>`<button class="chip ${p.stn===k?"on":""}" data-act="stPk" data-k="stn" data-v="${k}">${esc(L.name)}</button>`).join("")}</div>
-    <h4>Group</h4><div class="chips">${PG.map(g=>`<button class="chip ${p.g===g?"on":""}" data-act="stPk" data-k="g" data-v="${g}">${esc(pgLabel(x,g))} (${sessMembers(x,g).length})</button>`).join("")}</div>
-    <p class="help" style="margin:12px 0">${LADDER[p.stn].jumps?"Each jump is scored 1 to 5.":`Starts at ${esc(ldLvl(pgStart(x,p.g)))} and climbs the ladder. Athletes move up when they land every skill of the level below.`} Each round is filmed and cut into a clip per athlete.</p>
-    <button class="btn" data-act="stGo">Open station</button></div>`;
-  if(document.getElementById("modal").classList.contains("open"))document.querySelector("#modal .mbox").innerHTML=html;else openModal(html)}
 function segStop(v){const t1=+v.dataset.t1;if(t1&&v.currentTime>=t1){v.pause();v.currentTime=+v.dataset.t0||0}}
 function tierTeamNames(tier){return curTierTeams(tier).map(x=>x.name)}
 function teamsFor(tier){const has=new Set(S.current.flatMap(a=>(a.curTeams||[]).map(t=>t.team)));
@@ -2949,8 +2945,8 @@ function vHub(){
     <div class="hsec"><h3>Recently finalised <span>${finals.length}</span></h3>
       ${finals.length?`<div class="bunsug">${finals.slice(0,12).map(x=>`<button class="brow" data-act="openTeams" data-id="${x.a.id}">${thumb(x.a,30)}<span class="bn"><b>${esc(fullName(x.a))}</b><small>${esc(teamLbl(x.p))} · ${fmtDay(x.at)}</small></span><i class="ok">✓</i></button>`).join("")}</div>`:`<p class="hnone">No final placements yet.</p>`}</div>
     <div class="hsec"><h3>Tools</h3><div class="htools">
-      <button class="tool" data-act="hubGA">⚡ Group assessments</button><button class="tool" data-act="go" data-v="board">▦ Teams board</button><button class="tool" data-act="hubCompare">⇄ Compare athletes</button><button class="tool" data-act="go" data-v="import">⬆ Import athletes</button>
-      <button class="tool" data-act="go" data-v="print">🖨 Print list</button><button class="tool" data-act="exportTryBtn">⬇ Export tryouts</button>
+      <button class="tool" data-act="hubGA">⚡ Group assessments</button><button class="tool" data-act="go" data-v="board">▦ Teams board</button><button class="tool" data-act="go" data-v="import">⬆ Import athletes</button>
+      <button class="tool" data-act="exportTryBtn">⬇ Export tryouts</button>
       <button class="tool" data-act="exportCurBtn">⬇ Export current</button><button class="tool" data-act="cleanOpen">🧹 Remove athletes</button>${isDirector()?`<button class="tool" data-act="prAthNew">💗 Pink Reveal: new tryout athletes</button><button class="tool" data-act="prAth">💗 Pink Reveal: all athletes</button><button class="tool" data-act="prTeams">💗 Pink Reveal: final teams</button>`:""}${isDirector()?`<button class="tool" data-act="rollGo">🔁 Season rollover</button>`:""}</div></div>
   </div>`;
 }
@@ -3441,12 +3437,6 @@ const actions={
   dgGo(el){const d=S.dg;d.i=+el.dataset.v;delete d.done[d.i];if(d.rec)d.turn=stT();render()},
   dgSkill(el){const d=S.dg;if(d.rec){toast("Finish this skill first, or close to stop");return}d.si=+el.dataset.v;d.i=0;d.done={};render()},
   dgExit(){const d=S.dg;if(d&&d.rec)dgRecStop();if(d&&d.cat!=null){d.cat=null;stKill();render();return}const k=d&&d.sess;stKill();S.dg=null;S.st=null;S.mode="tryouts";go("home",{sess:k||""})},
-  chOpen(el){S.chg={sess:el.dataset.v,ids:[],key:(S.chg&&S.chg.key)||DANCE_CHOREO};openModal(chHtml(),{cls:"wide"})},
-  chKey(el){S.chg.key=el.dataset.v;openModal(chHtml(),{cls:"wide"})},
-  chPick(el){const c=S.chg,id=el.dataset.id;c.ids=c.ids.includes(id)?c.ids.filter(x=>x!==id):[...c.ids,id];openModal(chHtml(),{cls:"wide"})},
-  chAll(el){const c=S.chg,x=allSessions().find(z=>z.key===c.sess);if(!x)return;const l=sessMembers(x,el.dataset.v||"").map(a=>a.id),all=l.every(id=>c.ids.includes(id));c.ids=all?c.ids.filter(id=>!l.includes(id)):[...new Set([...c.ids,...l])];openModal(chHtml(),{cls:"wide"})},
-  async chFilm(){const ids=S.chg.ids.slice();if(!ids.length)return;const f=await pickFile("video/*","environment");if(!f)return;if(f.size>MAX_VIDEO_MB*1024*1024){toast(`That clip is over ${MAX_VIDEO_MB}MB. Set the camera to 1080p and try again.`);return}
-    const key=S.chg.key;closeModal();chUpload(ids,f,key)},
   async tdTog(el){const a=find(el.dataset.id);if(!a)return;const v=!tryDone(a);try{await B.setField(a.id,["tryDone"],{v,at:Date.now(),by:coachName()});toast(v?`${a.first||"Athlete"} ticked off ✓`:`${a.first||"Athlete"} unticked`)}catch(e){toast("Couldn't save: "+e.message)}},
   hubGA(){S.mode="tryouts";actions.classGo({dataset:{v:"tryout"}})},
   hubCompare(){S.mode="tryouts";S.compareMode=true;S.compareSel=[];go("home",{sess:"all"})},
@@ -3457,9 +3447,6 @@ const actions={
   smode(el){S.smode=S.smode===el.dataset.v?"":el.dataset.v;render()},
   async ckTog(el){const a=find(el.dataset.id),k=el.dataset.s;if(!a)return;const on=!(a.checkin||{})[k];try{await B.setField(a.id,["checkin",k],on?Date.now():null)}catch(e){toast("Couldn't save: "+e.message)}},
   async pgTog(el){const a=find(el.dataset.id),k=el.dataset.s;if(!a)return;const cur=(a.pgroups||{})[k]||"",nx=cur===""?"A":cur==="A"?"B":cur==="B"?"C":"";try{await B.setField(a.id,["pgroups",k],nx||null)}catch(e){toast("Couldn't save: "+e.message)}},
-  stOpen(el){const x=allSessions().find(z=>z.key===el.dataset.v);if(!x)return;S.stPick={sess:x.key,stn:S.stPick&&S.stPick.stn||(x.d==="dance"?"jumps":"running"),g:S.stPick&&S.stPick.g||"A"};stPickModal()},
-  stPk(el){S.stPick[el.dataset.k]=el.dataset.v;stPickModal()},
-  stGo(){const p=S.stPick;closeModal();S.st={sess:p.sess,stn:p.stn,g:p.g,si:0,done:[],extra:[],rec:false,now:null,novid:false};go("station")},
   async stStart(){const st=S.st;if(!window.MediaRecorder){st.camErr="This browser can't record video. Use No video, or open the app in Safari or Chrome.";render();return}
     if(!await stCam())return;const chunks=[];let rec;
     try{rec=new MediaRecorder(S.stream,ST_MIME?{mimeType:ST_MIME,videoBitsPerSecond:2500000}:{videoBitsPerSecond:2500000})}catch(e){rec=new MediaRecorder(S.stream)}
