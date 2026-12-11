@@ -1043,7 +1043,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v53";
+const APP_VERSION="v55";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2424,6 +2424,19 @@ function vCompare(){
 /* ---------- exports ---------- */
 function csvDownload(name,head,rows){const csv=[head,...rows].map(r=>r.map(c=>{const s=String(c??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}).join(",")).join("\n");
   const blob=new Blob(["﻿"+csv],{type:"text/csv"});const url=URL.createObjectURL(blob);const l=document.createElement("a");l.href=url;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast("Spreadsheet downloaded")}
+/* ---------- Pink Reveal (placements site) exports ---------- */
+const PR_ALIAS={"ld":"Lady Diamonds","babyboss":"Baby Boss Girls"};
+function prTeam(n){const k=String(n||"").toLowerCase().replace(/[^a-z0-9]/g,"");return PR_ALIAS[k]||n}
+function prAthletes(only){const l=(only==='try'?S.athletes:allAth()).filter(a=>a.first).slice().sort((a,b)=>(a.last||"").localeCompare(b.last||"")||(a.first||"").localeCompare(b.first||""));
+  csvDownload(`pink-reveal-athletes-${new Date().toISOString().slice(0,10)}.csv`,["Athlete ID","First name","Last name","Parent name","Parent email","Parent phone"],
+    l.map(a=>[curCode(a),a.first||"",a.last||"",a.parentName||"",a.parentEmail||"",a.parentPhone||""]));
+  toast(`${l.length} ${only==='try'?'new tryout ':''}athletes exported for the Pink Reveal ✦`)}
+function prTeams(){const rows=[],miss=[];let max=1;
+  allAth().forEach(a=>{const t=[...plist(a,"cheer"),...plist(a,"dance")].filter(isFinal).map(p=>prTeam(p.team));const u=[...new Set(t)];
+    if(u.length){rows.push([curCode(a),a.first||"",a.last||"",...u]);max=Math.max(max,u.length)}else if(plist(a,"cheer").length||plist(a,"dance").length)miss.push(a)});
+  rows.forEach(r=>{while(r.length<3+max)r.push("")});
+  csvDownload(`pink-reveal-teams-${new Date().toISOString().slice(0,10)}.csv`,["Athlete ID","First name","Last name",...Array.from({length:max},(_,i)=>"Team "+(i+1))],rows);
+  toast(`${rows.length} athletes with final teams exported${miss.length?`. ${miss.length} have suggestions that aren't fully approved yet, so they're left out`:""} ✦`)}
 function exportCur(){
   const sk=skillList().filter(s=>s.level),fl=flyerList();
   const head=["Athlete code","Placement code","First name","Last name","DOB",`Age in ${ageYear()}`,"Eligible age groups","Tier","2026 team 1","2026 team 2","2026 team 3","Ages out of","Position","Tumbling levels","Status","Suggested 2027 teams","Final 2027 teams","Approvals","Coach rating","Ready to move up","Parent","Phone","Email","Medical notes",
@@ -2801,7 +2814,7 @@ function vHub(){
     <div class="hsec"><h3>Tools</h3><div class="htools">
       <button class="tool" data-act="go" data-v="board">▦ Teams board</button><button class="tool" data-act="go" data-v="import">⬆ Import athletes</button>
       <button class="tool" data-act="go" data-v="print">🖨 Print list</button><button class="tool" data-act="exportTryBtn">⬇ Export tryouts</button>
-      <button class="tool" data-act="exportCurBtn">⬇ Export current</button><button class="tool" data-act="cleanOpen">🧹 Remove athletes</button>${isDirector()?`<button class="tool" data-act="rollGo">🔁 Season rollover</button>`:""}</div></div>
+      <button class="tool" data-act="exportCurBtn">⬇ Export current</button><button class="tool" data-act="cleanOpen">🧹 Remove athletes</button>${isDirector()?`<button class="tool" data-act="prAthNew">💗 Pink Reveal: new tryout athletes</button><button class="tool" data-act="prAth">💗 Pink Reveal: all athletes</button><button class="tool" data-act="prTeams">💗 Pink Reveal: final teams</button>`:""}${isDirector()?`<button class="tool" data-act="rollGo">🔁 Season rollover</button>`:""}</div></div>
   </div>`;
 }
 
@@ -3417,7 +3430,7 @@ const actions={
     const id=S.qa.ids[S.qa.i];const f=await pickFile("video/*","environment");if(f)uploadVideo(id,f,S.qa.mode==="dance"?"Dance|"+(DANCE_CATS.find(c=>c.id===S.qa.dcat)||{}).name:S.qa.skill);
   },
   export(){if(S.mode==="current"&&S.view!=="hub")exportCur();else exportCsv()},
-  exportCurBtn(){exportCur()},exportTryBtn(){exportCsv()},
+  exportCurBtn(){exportCur()},exportTryBtn(){exportCsv()},prAth(){prAthletes()},prAthNew(){prAthletes('try')},prTeams(){prTeams()},
   rollGo(){go("rollover")},
   async rollRun(){if(!isDirector())return;if(!await ask("Roll over to the new season? This moves athletes with a final 2027 team. It can't be undone.","Roll over","ROLLOVER"))return;runRollover()},
   async forgot(){const e=(document.getElementById("l-email").value||"").trim();if(!e){toast("Type your email above first, then tap Forgot password");return}
