@@ -1093,7 +1093,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v68";
+const APP_VERSION="v69";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2054,7 +2054,13 @@ function vCurHome(){
 }
 function curCode(a){return a&&a.cnum?"C"+String(a.cnum).padStart(3,"0"):""}
 function nextCnum(){const m=Math.max(allAth().reduce((m,a)=>Math.max(m,+a.cnum||0),0),nextCnum.hi||0)+1;nextCnum.hi=m;return m}
-function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
+// one-off: put back the athlete IDs the Pink Reveal staff site already uses for these six
+const ID_FIX={"briellah|taylor":384,"molly|robinson":385,"aviana|scott":386,"lexi|clarke":387,"mia|gray":388,"iylah|taylor":389};
+function idFix(){const nk=a=>String(a.first||"").toLowerCase().replace(/[^a-z]/g,"")+"|"+String(a.last||"").toLowerCase().replace(/[^a-z]/g,"");
+  const all=allAth(),ch=all.filter(a=>!isCur(a)&&ID_FIX[nk(a)]&&+a.cnum!==ID_FIX[nk(a)]);if(!ch.length)return false;
+  const T=new Set(Object.values(ID_FIX));if(all.some(a=>!ID_FIX[nk(a)]&&T.has(+a.cnum)))return false;
+  S.cnumFix=true;Promise.all(ch.map(a=>B.updateAthlete(a.id,{cnum:ID_FIX[nk(a)]}).catch(()=>{}))).finally(()=>setTimeout(()=>{S.cnumFix=false},15000));return true}
+function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;if(idFix())return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
   // athlete codes must be unique: when two share a number, the first keeps it (current athletes first, then oldest) and the rest get new ones
   const by={};all.forEach(a=>{if(a.cnum)(by[a.cnum]=by[a.cnum]||[]).push(a)});
   const dups=Object.values(by).filter(l=>l.length>1).flatMap(l=>l.sort((x,y)=>isCur(y)-isCur(x)||(!!x.jfId-!!y.jfId)||((x.jfAt||0)-(y.jfAt||0))||String(x.id).localeCompare(String(y.id))).slice(1));
