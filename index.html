@@ -1043,7 +1043,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v56";
+const APP_VERSION="v57";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1918,10 +1918,15 @@ function vCurHome(){
   ${S.compareMode?`<div class="bottombar"><button class="btn ghost" data-act="toggleCompare">Cancel</button><button class="btn" data-act="go" data-v="compare" ${S.compareSel.length<2?"disabled":""}>Compare ${S.compareSel.length||""}</button></div>`:`<button class="fab" data-act="add" aria-label="Add current athlete">+</button>`}`;
 }
 function curCode(a){return a&&a.cnum?"C"+String(a.cnum).padStart(3,"0"):""}
-function nextCnum(){return allAth().reduce((m,a)=>Math.max(m,+a.cnum||0),0)+1}
-function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);if(!miss.length)return;S.cnumFix=true;
+function nextCnum(){const m=Math.max(allAth().reduce((m,a)=>Math.max(m,+a.cnum||0),0),nextCnum.hi||0)+1;nextCnum.hi=m;return m}
+function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
+  // athlete codes must be unique: when two share a number, the first keeps it (current athletes first, then oldest) and the rest get new ones
+  const by={};all.forEach(a=>{if(a.cnum)(by[a.cnum]=by[a.cnum]||[]).push(a)});
+  const dups=Object.values(by).filter(l=>l.length>1).flatMap(l=>l.sort((x,y)=>isCur(y)-isCur(x)||(!!x.jfId-!!y.jfId)||((x.jfAt||0)-(y.jfAt||0))||String(x.id).localeCompare(String(y.id))).slice(1));
+  if(!miss.length&&!dups.length)return;S.cnumFix=true;
+  dups.forEach(a=>{B.updateAthlete(a.id,{cnum:nextCnum()}).catch(()=>{})});
   let n=nextCnum();miss.sort((x,y)=>isCur(y)-isCur(x)||(x.last||"").localeCompare(y.last||"")||(x.first||"").localeCompare(y.first||""))
-    .forEach(a=>{const p={};if(!a.cnum)p.cnum=n++;if(!a.pcode)p.pcode=genPcode();B.updateAthlete(a.id,p).catch(()=>{})});setTimeout(()=>{S.cnumFix=false},15000)}
+    .forEach(a=>{const p={};if(!a.cnum)p.cnum=n++;if(!a.pcode)p.pcode=genPcode();B.updateAthlete(a.id,p).catch(()=>{})});nextCnum.hi=Math.max(nextCnum.hi||0,n-1);setTimeout(()=>{S.cnumFix=false},15000)}
 function crow(a){const st=curStatus(a);
   const sel=S.compareMode&&S.compareSel.includes(a.id);
   return `<button class="crow ${sel?"sel":""}" data-act="${S.compareMode?"cmpSel":"open"}" data-id="${a.id}">${S.compareMode?`<span class="check" style="top:12px;bottom:auto;right:14px">${sel?"✓":""}</span>`:""}
