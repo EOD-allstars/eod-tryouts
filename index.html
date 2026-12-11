@@ -435,7 +435,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @media(min-width:760px){
   .tabs .narrowonly{display:none}.tabs .wideonly{display:block}
   .bothcols.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:start}
-  .bothcols.two .bc{display:block!important}.bothcols.two .bch{display:block;margin:0 12px 10px}
+  .bothcols.two .bc{display:block!important}.bothcols.two .bch{display:block;margin:0 10px 14px;padding:20px 22px;border-radius:18px;font-size:34px;letter-spacing:.04em;color:#fff;background:var(--pink)}.bothcols.two .bc-dance .bch{background:#3a3a3a}
   .bothcols.two .skillcols{columns:1!important;padding:0 10px!important;display:block}
   .bothcols.two .notecard{margin-left:10px;margin-right:10px}
   .tabs{max-width:none!important;margin:0 24px 14px!important}
@@ -1093,7 +1093,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v67";
+const APP_VERSION="v68";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1780,7 +1780,7 @@ function tSkills(a){
   if(anyLev)out+=picking?levelPicker(a):`<div class="lvlbar"><span>Tumbling: <b>${esc(+a.tumbleMain===0?"All levels":lvlName(a.tumbleMain))}</b>${a.tumbleSecond?` + <b>${lvlName(a.tumbleSecond)}</b>`:""}</span><button data-act="lvlChange">Change</button></div>`;
   out+=`<div class="skillcols">`;
   let ci=0;
-  out+=cs.map(c=>{const pc=(ci++%2===0)?" pinkc":"";
+  out+=cs.map(c=>{const pc=" pinkc";ci++;
     const catVids=vids.filter(v=>skillCat(v.skill)===c.cat);
     if(leveled(c)&&!hasLevels(a))return `<div class="cat locked${pc}"><div class="cat-h">${esc(c.cat)}<span>Pick levels above</span></div>${vidRow(a,catVids,k=>skillCat(k)===c.cat)}</div>`;
     const items=c.items.filter(i=>canSee(a,i)).sort((x,y)=>(x.level||0)-(y.level||0));
@@ -1798,7 +1798,7 @@ function tSkills(a){
       ${rows}${vidRow(a,catVids,k=>skillCat(k)===c.cat)}</div>`;
   }).join("");
   const other=vids.filter(v=>!catNames.includes(skillCat(v.skill))&&!/^Dance/.test(skillCat(v.skill)));
-  out+=`<div class="cat"><div class="cat-h">Other videos<span>${other.length||""}</span></div>
+  out+=`<div class="cat pinkc"><div class="cat-h">Other videos<span>${other.length||""}</span></div>
     <div class="sub">Clips that aren't for one skill, like a full run-through.</div>
     ${vidRow(a,other,k=>!catNames.includes(skillCat(k))&&!/^Dance/.test(skillCat(k)))}
     <button class="upload" data-act="skillVid" data-k="general" style="width:100%;margin:12px 0 0">＋ Add other video<small>Max ${MAX_VIDEO_SECONDS} sec</small></button></div></div>
@@ -1829,11 +1829,11 @@ function tDance(a){
     <textarea class="in" id="n-dance" data-keep data-save="danceSkillNotes" placeholder="General notes on ${esc(a.first||"this athlete")}'s dance">${esc(a.danceSkillNotes||"")}</textarea>
     ${old.length?`<p class="help" style="margin:6px 0 0">Earlier ratings: ${old.map(c=>esc(c.name+" "+d[c.id].level)).join(" · ")}</p>`:""}</div><div class="skillcols">`;
   DANCE_SKILLS.forEach((c,i)=>{const has=c.items.filter(n=>tickOf(a,c.cat+"|"+n)).length,cv=vids.filter(v=>skillCat(v.skill)===c.cat);
-    out+=`<div class="cat${i%2===0?" pinkc":""}"><div class="cat-h">${esc(c.name)}<span>${has} of ${c.items.length}</span></div>
+    out+=`<div class="cat"><div class="cat-h">${esc(c.name)}<span>${has} of ${c.items.length}</span></div>
       <div class="bar"><i style="width:${has/c.items.length*100}%"></i></div>
       ${c.items.map(n=>skRow2(a,c.cat+"|"+n,n,vids,c.cat==="Dance Flexibility")).join("")}${vidRow(a,cv,k=>skillCat(k)===c.cat)}</div>`});
   const av=vids.filter(v=>v.skill===DANCE_ADD);
-  out+=`<div class="cat pinkc"><div class="cat-h">Additional skills<span>${av.length?av.length+" video"+(av.length===1?"":"s"):""}</span></div>
+  out+=`<div class="cat"><div class="cat-h">Additional skills<span>${av.length?av.length+" video"+(av.length===1?"":"s"):""}</span></div>
     <textarea class="in" id="n-danceadd" data-keep data-save="danceAddSkills" placeholder="Any extra skills, e.g. fouettés, leaps, tricks">${esc(a.danceAddSkills||"")}</textarea>
     <button class="dvid" data-act="cFilm" data-id="${a.id}" data-k="${esc(DANCE_ADD)}">🎥 Add additional skill video${av.length?` · ${av.length} saved`:""}</button>
     ${vidRow(a,av,k=>k===DANCE_ADD)}</div>`;
