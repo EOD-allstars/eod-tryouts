@@ -1043,7 +1043,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v52";
+const APP_VERSION="v53";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1111,15 +1111,16 @@ function today(){const n=new Date();return [n.getFullYear(),n.getMonth()+1,n.get
 function ageNow(dob){return ageAt(dob,today())}
 function ageYear(){const d=ymd(S.settings.ageAsAt);return d?d[0]:today()[0]}
 function divAge(dob){return ageAt(dob,ymd(S.settings.ageAsAt)||today())}
+function aAge(a){if(!a)return null;if(a.dob){const v=divAge(a.dob);if(v!=null)return v}const n=parseInt(a.age27,10);return isNaN(n)?null:n}
 function inRule(disc,rule,age){const r=(GRID[disc]||{})[rule];return !!r&&age!=null&&age>=r[0]&&age<=r[1]}
 function discsFor(a){const d=discsOf(a);return d.length?d:["cheer","dance"]}
 function groupsAge(age,discs){if(age==null)return [];return AGE_GROUPS.filter(g=>discs.some(d=>GRID_ROWS[d].some(r=>r[0]===g&&inRule(d,r[2],age))))}
-function groupsOf(a){return a&&a.dob?groupsAge(divAge(a.dob),discsFor(a)):[]}
+function groupsOf(a){return aAge(a)!=null?groupsAge(aAge(a),discsFor(a)):[]}
 function groupsMainAge(age,discs){if(age==null)return [];const m=AGE_GROUPS.filter(g=>discs.some(d=>GRID_ROWS[d].some(r=>r[0]===g&&r[1]!=="Novice"&&inRule(d,r[2],age))));return m.length?m:groupsAge(age,discs)}
-function groupsMain(a){return a&&a.dob?groupsMainAge(divAge(a.dob),discsFor(a)):[]}
+function groupsMain(a){return aAge(a)!=null?groupsMainAge(aAge(a),discsFor(a)):[]}
 function divLabel(a){return groupsMain(a).join(" / ")}
 function eligDetail(disc,age){if(age==null)return "";const out=[];AGE_GROUPS.forEach(g=>{const rows=GRID_ROWS[disc].filter(r=>r[0]===g);const ok=rows.filter(r=>inRule(disc,r[2],age));if(!ok.length)return;out.push(ok.length===rows.length?g:g+" "+ok.map(r=>r[1]).join(", "))});return out.join(" · ")}
-function teamOk(a,disc,t){if(!a.dob)return true;return inRule(disc,t.rule,divAge(a.dob))}
+function teamOk(a,disc,t){const g=aAge(a);if(g==null)return true;return inRule(disc,t.rule,g)}
 function divisionOf(dob){const a=divAge(dob);if(a==null)return "";const ds=S.settings.divisions||[];for(const d of ds){if(a<=d.max)return d.name}return ds.length?ds[ds.length-1].name:""}
 function fmtDob(dob){const d=ymd(dob);return d?`${String(d[2]).padStart(2,"0")}/${String(d[1]).padStart(2,"0")}/${d[0]}`:""}
 function fmtWhen(ts){const d=new Date(ts);return d.toLocaleDateString("en-AU",{day:"numeric",month:"short"})+", "+d.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})}
@@ -1487,7 +1488,7 @@ function vLogin(){
 function sorter(k){const n=(a,b)=>(a.num||0)-(b.num||0);
   if(k==="first")return (a,b)=>(a.first||"").localeCompare(b.first||"")||n(a,b);
   if(k==="last")return (a,b)=>(a.last||"").localeCompare(b.last||"")||(a.first||"").localeCompare(b.first||"");
-  if(k==="age")return (a,b)=>((a.dob?divAge(a.dob):99)-(b.dob?divAge(b.dob):99))||n(a,b);
+  if(k==="age")return (a,b)=>((aAge(a)!=null?aAge(a):99)-(b.dob?divAge(b.dob):99))||n(a,b);
   if(k==="status")return (a,b)=>STATUS_ORDER.indexOf(statusOf(a))-STATUS_ORDER.indexOf(statusOf(b))||n(a,b);
   return n}
 function filtered(){
@@ -1541,7 +1542,7 @@ function expCard(a){
   const r=(l,v)=>`<div class="r2"><span>${l}</span><b>${v?esc(v):"–"}</b></div>`;
   const ch=a.tryoutType==="cheer"||a.tryoutType==="both",da=a.tryoutType==="dance"||a.tryoutType==="both";
   let h=`<div class="exp ${ch&&da?"two":""}"><div class="exp-h"><h4>Athlete experience</h4><span class="eh-b"><button data-act="asmtOpen">Edit</button><button class="dpill ${doneOf(a,"experience")?"yes":""}" data-act="asmtOpen">${doneOf(a,"experience")?"✓ Done":"To finish"}</button></span></div>
-    <div class="meta">${a.dob?`<i>${esc(divLabel(a))} · Age ${divAge(a.dob)}<em> in ${ageYear()}</em></i>`:`<i>No DOB</i>`}<i><em>Trying out for </em>${esc(TYPE_LABEL[a.tryoutType])}</i></div>`;
+    <div class="meta">${aAge(a)!=null?`<i>${esc(divLabel(a))} · Age ${aAge(a)}<em> in ${ageYear()}</em>${a.dob?"":"<em> (no DOB yet)</em>"}</i>`:`<i>No DOB</i>`}<i><em>Trying out for </em>${esc(TYPE_LABEL[a.tryoutType])}</i></div>`;
   if(ch)h+=`<div class="sub2"><div class="hd">Cheer</div>
     ${r("Level",a.cheerLevel)}${r("Position",(a.cheerPositions||[]).join(", "))}${r("Tumbling",levelsTxt(a))}
     ${a.cheerAssessNotes?`<div class="nt2"><b>Notes</b>${esc(a.cheerAssessNotes)}</div>`:""}</div>`;
@@ -1590,13 +1591,13 @@ function vProfile(){
 }
 function tInfo(a){
   const r=(l,v,cls="")=>`<div class="r"><span>${l}</span><b class="${cls}">${v||"<span style='color:#5d5670'>–</span>"}</b></div>`;
-  const da=divAge(a.dob);
+  const da=aAge(a);
   return `<div class="info">
     ${r("Name",esc(fullName(a)))}
     ${r("Date of birth",a.dob?`${fmtDob(a.dob)}`:"")}
     ${r("Athlete code",esc(curCode(a)))}${r("Placement code",esc(a.pcode||""))}
-    ${r(`Age in ${ageYear()}`,a.dob?String(da):"")}
-    ${a.dob?discsFor(a).map(d=>r(`${d==="cheer"?"Cheer":"Dance"} age groups`,esc(eligDetail(d,divAge(a.dob))||"None"))).join(""):r("Age groups","")}
+    ${r(`Age in ${ageYear()}`,da!=null?String(da)+(a.dob?"":" (from booking, no DOB yet)"):"")}
+    ${da!=null?discsFor(a).map(d=>r(`${d==="cheer"?"Cheer":"Dance"} age groups`,esc(eligDetail(d,da)||"None"))).join(""):r("Age groups","")}
     ${r("Tumbling levels",hasLevels(a)?esc(+a.tumbleMain===0?"All levels":`${lvlName(a.tumbleMain)} main${a.tumbleSecond?`, ${lvlName(a.tumbleSecond)} secondary`:""}`):"")}
     ${r("Parent",esc(a.parentName))}
     ${r("Phone",a.parentPhone?`<a href="tel:${esc(a.parentPhone.replace(/\s/g,""))}">${esc(a.parentPhone)}</a>`:"")}
@@ -1760,12 +1761,12 @@ function tTeams(a,cur){
         ${dir?(mine?`<button class="btn ghost tbtnx" data-act="tUnapprove" data-d="${d}" data-k="${e.key}">Remove my approval</button>`:`<button class="btn tbtnx" data-act="tApprove" data-d="${d}" data-k="${e.key}">Approve ${esc(e.team)}</button>`):""}
       </div>`}).join("");
     h+=`<div class="tadd"><div class="aq" style="margin-top:${list.length?14:4}px">${list.length?"Add another team":"Suggest a team"} <small>· 1. pick a tier</small></div>
-      <div class="chips tchips">${tiers.map(t=>{const n=t.teams.filter(x=>teamOk(a,d,x)).length;return `<button class="chip ${dr===t.id?"on":""} ${n?"":"dim"}" data-act="tTier" data-d="${d}" data-v="${t.id}">${esc(t.name)}${a.dob?` (${n})`:""}</button>`}).join("")}</div>`;
+      <div class="chips tchips">${tiers.map(t=>{const n=t.teams.filter(x=>teamOk(a,d,x)).length;return `<button class="chip ${dr===t.id?"on":""} ${n?"":"dim"}" data-act="tTier" data-d="${d}" data-v="${t.id}">${esc(t.name)}${aAge(a)!=null?` (${n})`:""}</button>`}).join("")}</div>`;
     if(tier){const el=tier.teams.filter(t=>teamOk(a,d,t)||names.includes(t.name));
-      h+=`<div class="aq">2. tap a team to add it <small>· ${a.dob?`only teams ${esc(a.first||"they")} ${a.first?"is":"are"} age-eligible for`:"add a DOB to filter by age"}</small></div>`;
+      h+=`<div class="aq">2. tap a team to add it <small>· ${aAge(a)!=null?`only teams ${esc(a.first||"they")} ${a.first?"is":"are"} age-eligible for`:"add a DOB to filter by age"}</small></div>`;
       h+=el.length?`<div class="tgrid">${el.map(t=>{const on=names.includes(t.name),bad=!teamOk(a,d,t);
         return `<button class="tbtn ${on?"on":""}" data-act="tPick" data-d="${d}" data-tier="${tier.id}" data-v="${esc(t.name)}" data-sub="${esc(t.sub||"")}"><b>${on?"✓ ":""}${esc(t.name)}</b>${t.sub?`<span>${esc(t.sub)}</span>`:""}${bad?`<em>Not age-eligible</em>`:""}</button>`}).join("")}</div>`
-        :`<p class="help" style="margin:2px 0 0">No ${esc(tier.name)} teams for ${esc(a.first||"this athlete")}'s age (${divAge(a.dob)} in ${ageYear()}). Try another tier.</p>`;}
+        :`<p class="help" style="margin:2px 0 0">No ${esc(tier.name)} teams for ${esc(a.first||"this athlete")}'s age (${aAge(a)} in ${ageYear()}). Try another tier.</p>`;}
     h+=`</div>`;
     if(!dir&&list.length)h+=`<p class="help" style="margin:8px 0 0">Only ${dirList()} can approve.</p>`;
     return h+`</div>`;
@@ -1926,7 +1927,7 @@ function crow(a){const st=curStatus(a);
   return `<button class="crow ${sel?"sel":""}" data-act="${S.compareMode?"cmpSel":"open"}" data-id="${a.id}">${S.compareMode?`<span class="check" style="top:12px;bottom:auto;right:14px">${sel?"✓":""}</span>`:""}
     <div class="cph ${grad(a)}">${a.cnum?`<span class="num">${curCode(a)}</span>`:""}${photoHtml(a)}<span class="badge b-${st}">${CUR_SHORT[st]}</span></div>
     <div class="cinfo"><h4>${esc(fullName(a))}</h4>
-      <p>${a.dob?`<b>${divAge(a.dob)}</b> in ${ageYear()} · ${esc(divLabel(a))}`:"No DOB"}</p>
+      <p>${aAge(a)!=null?`<b>${aAge(a)}</b> in ${ageYear()} · ${esc(divLabel(a))}${a.dob?"":" · no DOB"}`:"No DOB"}</p>
       <p>${(a.curTeams||[]).length?a.curTeams.map(t=>`<b>${esc(t.team)}</b>${t.sub?` · ${esc(t.sub)}`:""}`).join("<br>"):"No current team set"}</p>
       <div class="ctags">${posName(a)?`<span class="ctag ${isFlyer(a)?"flyer":"base"}">${esc(posName(a))}</span>`:""}${agesOut(a).map(t=>`<span class="ctag out">Ages out of ${esc(t)}</span>`).join("")}${curLevels(a).length?`<span class="ctag">Tumbling ${esc(curLevelsTxt(a))}</span>`:""}${a.team?`<span class="ctag fin">★ ${esc(a.team)}</span>`:""}</div>${miniRings(a)}
     </div></button>`}
@@ -1953,7 +1954,7 @@ function vCurProfile(a){
     <div class="pcol"><div class="pphoto sq ${grad(a)}">${a.cnum?`<span class="num">${curCode(a)}</span>`:""}${a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" data-i="${esc(initials(a))}" data-cls="ini" onerror="imgFail(this)">`:`<span class="ini">${esc(initials(a))}</span>`}
       <button class="pcam" data-act="photo" aria-label="Change photo">📷</button></div>
       <button class="btn ghost cbtn" data-act="cContact">☎ Contact info</button></div>
-    <div class="ccard"><h4>Current</h4>${r(`Age in ${ageYear()}`,a.dob?String(divAge(a.dob)):"")}${r("Age groups",divLabel(a))}${r((a.curTeams||[]).length>1?"Teams":"Team",curTeamsTxt(a,", "))}${r("Position",posName(a))}${agesOut(a).length?`<div class="kv out"><span>Ages out</span><b>${esc(agesOut(a).join(", "))} → ${divFor(divAge(a.dob))}</b></div>`:""}${r("Tumbling",curLevelsTxt(a))}${r("Coach rating",nr?`${overallAvg(a).toFixed(1)} ★ (${nr})`:"")}</div>
+    <div class="ccard"><h4>Current</h4>${r(`Age in ${ageYear()}`,aAge(a)!=null?String(aAge(a)):"")}${r("Age groups",divLabel(a))}${r((a.curTeams||[]).length>1?"Teams":"Team",curTeamsTxt(a,", "))}${r("Position",posName(a))}${agesOut(a).length?`<div class="kv out"><span>Ages out</span><b>${esc(agesOut(a).join(", "))} → ${divFor(divAge(a.dob))}</b></div>`:""}${r("Tumbling",curLevelsTxt(a))}${r("Coach rating",nr?`${overallAvg(a).toFixed(1)} ★ (${nr})`:"")}</div>
   </div>
   <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${t}</button>`).join("")}</div>
   ${body}`;
@@ -1979,8 +1980,8 @@ function tCurReport(a){
 function curContactHtml(a){
   const r=(l,v,cls="")=>`<div class="r"><span>${l}</span><b class="${cls}">${v||"<span style='color:#5d5670'>–</span>"}</b></div>`;
   return `<div class="mhead"><h3>Contact info</h3><button class="icon" data-act="closeModal" aria-label="Close">✕</button></div><div class="info">
-    ${r("Athlete code",esc(curCode(a)))}${r("Placement code",esc(a.pcode||""))}${r("Name",esc(fullName(a)))}${r("Date of birth",a.dob?fmtDob(a.dob):"")}${r(`Age in ${ageYear()}`,a.dob?String(divAge(a.dob)):"")}
-    ${r("Cheer age groups",a.dob?esc(eligDetail("cheer",divAge(a.dob))||"None"):"")}
+    ${r("Athlete code",esc(curCode(a)))}${r("Placement code",esc(a.pcode||""))}${r("Name",esc(fullName(a)))}${r("Date of birth",a.dob?fmtDob(a.dob):"")}${r(`Age in ${ageYear()}`,aAge(a)!=null?String(aAge(a)):"")}
+    ${r("Cheer age groups",aAge(a)!=null?esc(eligDetail("cheer",aAge(a))||"None"):"")}
     ${r("Parent",esc(a.parentName))}
     ${r("Phone",a.parentPhone?`<a href="tel:${esc(a.parentPhone.replace(/\s/g,""))}">${esc(a.parentPhone)}</a>`:"")}
     ${r("Email",a.parentEmail?`<a href="mailto:${esc(a.parentEmail)}">${esc(a.parentEmail)}</a>`:"")}
@@ -2163,7 +2164,7 @@ function vClassSetup(){
       ${teams.length?`<div class="chips fchips">${teams.map(t=>`<button class="chip ${c.team===t?"on":""}" data-act="caTeam" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}`}
     <input class="in" id="ca-q" placeholder="🔍  Search athlete names${tr?" or tryout #":" or codes"}" value="${esc(c.q)}" data-keep autocomplete="off" style="margin-bottom:8px">
     <div class="calist-h"><span>${sel.length} selected</span><span><button data-act="caAll">${!tr&&c.team?"Select whole team":"Select all shown"}</button> · <button data-act="caNone">Clear</button></span></div>
-    <div class="calist">${pool.map(a=>{const on=sel.includes(a.id);return `<button class="capr" data-act="caPick" data-id="${a.id}">${thumb(a,34)}<span class="bn"><b>${esc(fullName(a))}</b><small>${aCode(a)?aCode(a)+" · ":""}${a.dob?divAge(a.dob)+" · ":""}${esc(gaSub(a))}</small></span><i class="cbx ${on?"on":""}">${on?"✓":""}</i></button>`}).join("")||`<p class="help" style="margin:10px 0;text-align:center">No athletes match.</p>`}</div>
+    <div class="calist">${pool.map(a=>{const on=sel.includes(a.id);return `<button class="capr" data-act="caPick" data-id="${a.id}">${thumb(a,34)}<span class="bn"><b>${esc(fullName(a))}</b><small>${aCode(a)?aCode(a)+" · ":""}${aAge(a)!=null?aAge(a)+" · ":""}${esc(gaSub(a))}</small></span><i class="cbx ${on?"on":""}">${on?"✓":""}</i></button>`}).join("")||`<p class="help" style="margin:10px 0;text-align:center">No athletes match.</p>`}</div>
     <div class="sect">2. What are you assessing?</div>
     <div class="ftier">Tumbling levels</div>
     <div class="chips fchips">${CUR_LEVELS.map(l=>`<button class="chip ${c.levels.includes(l)?"on":""}" data-act="caLvl" data-v="${l}">${lvlName(l)}</button>`).join("")}</div>
@@ -2324,7 +2325,7 @@ function gaAddHtml(){const c=caState(),q=S.gaAddQ||"",tr=gaMode()==="tryout";
     ${filt}
     <input class="in" id="ga-addq" placeholder="🔍  Search ${gaMode()==="tryout"?"tryout athletes":"current athletes"}" value="${esc(q)}" autocomplete="off" style="margin-bottom:8px">
     ${pool.length?`<button class="btn ghost" data-act="gaAddAll" style="margin-bottom:8px;padding:11px">＋ Add all shown (${pool.length})</button>`:""}
-    <div class="calist" style="max-height:44vh">${avail.map(a=>`<button class="capr" data-act="gaAddOne" data-id="${a.id}">${thumb(a,34)}<span class="bn"><b>${esc(fullName(a))}</b><small>${aCode(a)?aCode(a)+" · ":""}${a.dob?divAge(a.dob)+" · ":""}${esc(gaSub(a))}</small></span><i class="cbx">＋</i></button>`).join("")||`<p class="help" style="margin:10px 0;text-align:center">${q?"No one else matches.":"Everyone is already in this session."}</p>`}</div>
+    <div class="calist" style="max-height:44vh">${avail.map(a=>`<button class="capr" data-act="gaAddOne" data-id="${a.id}">${thumb(a,34)}<span class="bn"><b>${esc(fullName(a))}</b><small>${aCode(a)?aCode(a)+" · ":""}${aAge(a)!=null?aAge(a)+" · ":""}${esc(gaSub(a))}</small></span><i class="cbx">＋</i></button>`).join("")||`<p class="help" style="margin:10px 0;text-align:center">${q?"No one else matches.":"Everyone is already in this session."}</p>`}</div>
     <button class="btn" data-act="gaAddDone" style="margin-top:12px">Done</button>`}
 function gaAddOpen(){openModal(gaAddHtml());setTimeout(()=>{const i=document.getElementById("ga-addq");if(i)i.focus()},60)}
 async function gaPersist(){const c=caState();if(!c.sid)return;try{await B.setSetting(["sessions",c.sid,"ids"],c.ids)}catch(e){toast("Couldn't save the session: "+e.message)}}
@@ -2402,7 +2403,7 @@ function vCompare(){
   sections.push({h:"Flyer body positions",items:flyerList().map(x=>({key:"Flyer|"+x,name:x}))});
   const row=(lbl,cells,cls="")=>`<tr class="${cls}"><td>${lbl}</td>${cells.map(c=>`<td>${c}</td>`).join("")}</tr>`;
   let body="";
-  body+=row(`<span class="sub">Age ${ageYear()}</span>`,list.map(a=>a.dob?String(divAge(a.dob)):"–"));
+  body+=row(`<span class="sub">Age ${ageYear()}</span>`,list.map(a=>aAge(a)!=null?String(aAge(a)):"–"));
   body+=row(`<span class="sub">2026 team</span>`,list.map(a=>isCur(a)?(esc(curTeamsTxt(a,", "))||"–")+(agesOut(a).length?`<br><span class="tag out">Ages out</span>`:""):`<span class="sub">${esc(a.prevGym||"New athlete")}</span>`));
   body+=row(`<span class="sub">Position</span>`,list.map(a=>esc(posName(a))||"–"));
   body+=row(`<span class="sub">Tumbling</span>`,list.map(a=>esc(isCur(a)?curLevelsTxt(a):levelsTxt(a))||"–"));
@@ -2429,7 +2430,7 @@ function exportCur(){
     ...REPORT_AREAS.map(r=>"Coach avg: "+r[1]),...sk.map(s=>`${s.cat}: ${s.name}`),...fl.map(x=>"Flyer: "+x),"Videos","Notes"];
   const val=(a,k)=>{const tk=tickOf(a,k),t=techOf(a,k);return (tk?"Has it":"")+(t!=null?(tk?" · ":"")+"Tech "+t.toFixed(1):"")};
   const rows=S.current.slice().sort((a,b)=>(a.cnum||9999)-(b.cnum||9999)).map(a=>{const ct=(a.curTeams||[]).map(t=>t.team),pl=plist(a,"cheer"),reps=reportsOf(a);
-    return [curCode(a),a.pcode||"",a.first,a.last,fmtDob(a.dob),a.dob?divAge(a.dob):"",divLabel(a),curTierName(a.tier),ct[0]||"",ct[1]||"",ct[2]||"",agesOut(a).join(", "),posName(a),curLevelsTxt(a),CUR_STATUS[curStatus(a)],
+    return [curCode(a),a.pcode||"",a.first,a.last,fmtDob(a.dob),aAge(a)!=null?aAge(a):"",divLabel(a),curTierName(a.tier),ct[0]||"",ct[1]||"",ct[2]||"",agesOut(a).join(", "),posName(a),curLevelsTxt(a),CUR_STATUS[curStatus(a)],
       pl.map(teamLbl).join(" / "),pl.filter(isFinal).map(teamLbl).join(" / "),pl.map(p=>`${p.team}: ${apprList(p).map(dirName).join(", ")||"none"}`).join("; "),reps.length?overallAvg(a).toFixed(1):"",
       MOVE_OPTS.map(([v,l])=>[l,reps.filter(r=>r.move===v).length]).filter(x=>x[1]).map(x=>x[0]+" "+x[1]).join(", "),a.parentName,a.parentPhone,a.parentEmail,a.medical,
       ...REPORT_AREAS.map(([k])=>{const v=areaAvg(a,k);return v?v.toFixed(1):""}),...sk.map(s=>val(a,s.key)),...fl.map(x=>val(a,"Flyer|"+x)),(a.videos||[]).length,(a.notes||[]).map(n=>`${n.by}: ${n.text}`).join(" | ")]});
@@ -2551,7 +2552,7 @@ function boardPlace(src,tab){
           return `<div class="tln ${d==="cheer"&&isTeamFlyer(x)?"fly":""} ${x.fin?"fin":""} ${mt?"hasmt":""}"><button class="tlnb" data-act="openTeams" data-id="${x.a.id}"><span class="tnm">${esc(fullName(x.a))}${meta?` ${meta}`:""}</span></button>${mt}${isDirector()?`<button class="tlx" data-act="tlRemove" data-id="${x.a.id}" data-d="${d}" data-k="${x.p.key}" aria-label="Remove ${esc(fullName(x.a))} from ${esc(t.name)}">✕</button>`:""}</div>`}).join("")||`<p class="help" style="margin:6px 8px">No athletes</p>`}
         ${isDirector()&&teamInfo(t.name)?`<div class="tladdw"><input class="tladd" data-addteam="${esc(t.name)}" placeholder="＋ Add athlete" autocomplete="off" aria-label="Add an athlete to ${esc(t.name)}"><div class="tlsug" hidden></div></div>`:""}
       </div>`}).join("")+`</div></div>`;
-    if(unsug.length)h+=`<div class="btier">Not suggested yet (${unsug.length})</div><div class="bunsug">${unsug.map(a=>`<div class="browx"><button class="brow" data-act="openTeams" data-id="${a.id}">${thumb(a,30)}<span class="bn"><b>${esc(fullName(a))}${isCur(a)?'<span class="curtag">Current</span>':""}</b><small>${a.dob?"Age "+divAge(a.dob)+" · "+esc(divLabel(a)):""}</small></span>${d==="cheer"&&isDirector()?"":`<i class="no">!</i>`}</button>${d==="cheer"?sugSelect(a):""}</div>`).join("")}</div>`;
+    if(unsug.length)h+=`<div class="btier">Not suggested yet (${unsug.length})</div><div class="bunsug">${unsug.map(a=>`<div class="browx"><button class="brow" data-act="openTeams" data-id="${a.id}">${thumb(a,30)}<span class="bn"><b>${esc(fullName(a))}${isCur(a)?'<span class="curtag">Current</span>':""}</b><small>${aAge(a)!=null?"Age "+aAge(a)+" · "+esc(divLabel(a)):""}</small></span>${d==="cheer"&&isDirector()?"":`<i class="no">!</i>`}</button>${d==="cheer"?sugSelect(a):""}</div>`).join("")}</div>`;
     return h};
   const bd=bDisc(),body=sec(bd);
   return `<div class="tltop"><p class="help" style="margin:0">${tab==="new"?"Tryout athletes only. ":""}${bd==="dance"?`Suggested and final 2027 dance teams (✓ = final). Tap a name to open their team selection${isDirector()?", or Styles on a team to set jazz, lyrical and hip hop":""}.`:`Suggested and final 2027 cheer teams (✓ = final). Flyers are green and listed first, then back spots, main bases and secondary bases. Tap a name to open their team selection${isDirector()?", or Roles on a team to assign roles":""}.`}</p>
@@ -2569,8 +2570,8 @@ function tlSugHtml(team,q){q=q.trim().toLowerCase();if(!q)return "";
   const m=allAth().filter(a=>(discsOf(a).includes(dd)||dd==="dance")&&!plist(a,dd).some(e=>e.team===team)&&(fullName(a)+" "+aCode(a)).toLowerCase().includes(q))
     .sort((x,y)=>(fullName(x).toLowerCase().startsWith(q)?0:1)-(fullName(y).toLowerCase().startsWith(q)?0:1)||fullName(x).localeCompare(fullName(y))).slice(0,8);
   if(!m.length)return `<div class="tlsn">No matching athletes</div>`;
-  return m.map(a=>{const old=a.dob&&mx!=null&&divAge(a.dob)>mx,sug=plist(a,dd).map(e=>e.team);
-    return `<button class="tlso" data-act="tlAdd" data-id="${a.id}" data-team="${esc(team)}"><b>${esc(fullName(a))}</b><small>${esc(aCode(a))}${a.dob?" · "+divAge(a.dob):""}${isCur(a)&&curTeamsTxt(a)?" · "+esc((a.curTeams||[]).map(t=>t.team).join(", ")):isCur(a)?"":" · new"}${sug.length?" · on "+esc(sug.join(", ")):""}</small>${old?`<em>Too old</em>`:""}</button>`}).join("")}
+  return m.map(a=>{const old=aAge(a)!=null&&mx!=null&&aAge(a)>mx,sug=plist(a,dd).map(e=>e.team);
+    return `<button class="tlso" data-act="tlAdd" data-id="${a.id}" data-team="${esc(team)}"><b>${esc(fullName(a))}</b><small>${esc(aCode(a))}${aAge(a)!=null?" · "+aAge(a):""}${isCur(a)&&curTeamsTxt(a)?" · "+esc((a.curTeams||[]).map(t=>t.team).join(", ")):isCur(a)?"":" · new"}${sug.length?" · on "+esc(sug.join(", ")):""}</small>${old?`<em>Too old</em>`:""}</button>`}).join("")}
 function tlMoveOpts(a,cur,d="cheer"){return TIERS[d].map(t=>{const ts=t.teams.filter(x=>x.name!==cur&&!plist(a,d).some(e=>e.team===x.name));return ts.length?`<optgroup label="${esc(t.name)}">${ts.map(x=>`<option value="${t.id}|${esc(x.name)}">${esc(x.name)}${x.sub?` · ${esc(x.sub)}`:""}${a.dob&&!teamOk(a,d,x)?" (not age-eligible)":""}</option>`).join("")}</optgroup>`:""}).join("")}
 async function tlDoRemove(a,d,k,move){const list=plist(a,d),e=list.find(x=>x.key===k);if(!e)return;
   let nl=list.filter(x=>x.key!==k),msg=`${a.first||"Athlete"} removed from ${e.team}`;
@@ -2616,7 +2617,7 @@ function vTeamStats(){
   const bd=bDisc(),rows=placedTeams(allAth(),bd),names=TIERS[bd].flatMap(t=>t.teams.map(x=>x.name)).filter(n=>rows[n]).concat(Object.keys(rows).filter(n=>!TIERS[bd].some(t=>t.teams.some(x=>x.name===n))));
   if(!S.tsTeam||!names.includes(S.tsTeam))S.tsTeam=names[0]||"";
   const tn=S.tsTeam,list=(rows[tn]||[]).sort(bd==="cheer"?teamSort:posSort),flyN=bd==="cheer"?list.filter(isTeamFlyer).length:0;
-  const card=({a,p,fin})=>{const vids=(a.videos||[]).length,age=a.dob?divAge(a.dob):null;
+  const card=({a,p,fin})=>{const vids=(a.videos||[]).length,age=aAge(a)!=null?aAge(a):null;
     return `<button class="apc ${bd==="cheer"&&rolesOf(a,p).includes("flyer")?"fly":""}" data-act="tsOpen" data-id="${a.id}">${thumb(a,64)}<span class="apb"><b>${esc(fullName(a))}</b>
       <small>${[age!=null?`${age} in ${ageYear()}`:"",aCode(a),isCur(a)?"":"New"].filter(Boolean).map(esc).join(" · ")}</small>
       ${roleBadges(a,p,bd)||`<small class="apnr">No ${bd==="dance"?"styles":"roles"} yet</small>`}
@@ -2649,12 +2650,12 @@ function boardCurrent(){
     const cards=g.teams.filter(tn=>!S.bteam||tn===S.bteam).map(tn=>{
       const mem=S.current.filter(a=>(a.curTeams||[]).some(t=>t.team===tn)&&bMatch(a)).sort((x,y)=>(x.last||"").localeCompare(y.last||"")||(x.first||"").localeCompare(y.first||""));
       if(!mem.length)return "";
-      const ti=curTeamInfo(tn),mx=curTeamMax(tn),out=mem.filter(a=>a.dob&&mx!=null&&divAge(a.dob)>mx);
-      const ti2=teamInfo(tn),mx2=teamMax(tn),old2=a=>a.dob&&mx2!=null&&divAge(a.dob)>mx2;
+      const ti=curTeamInfo(tn),mx=curTeamMax(tn),out=mem.filter(a=>aAge(a)!=null&&mx!=null&&aAge(a)>mx);
+      const ti2=teamInfo(tn),mx2=teamMax(tn),old2=a=>aAge(a)!=null&&mx2!=null&&aAge(a)>mx2;
       const canStay=a=>ti2&&!old2(a)&&!plist(a,g.d).some(e=>e.team===tn),nStay=isDirector()?mem.filter(canStay).length:0;
       return `<div class="bteam"><div class="bth"><div><b>${esc(tn)}</b><span>${ti?esc([ti.sub,ti.div].filter(Boolean).filter((v,i,arr)=>arr.indexOf(v)===i).join(" · ")):""}${mx!=null&&mx<99?` · max age ${mx}`:""}</span></div><em>${mem.length}</em></div>
         ${out.length||nStay?`<div class="bcnt">${out.length?`<span class="outc">${out.length} age${out.length===1?"s":""} out</span>`:""}${nStay?`<button class="stayall" data-act="bStayAll" data-t="${esc(tn)}">↺ All stay (${nStay})</button>`:""}</div>`:""}
-        ${mem.map(a=>{const age=a.dob?divAge(a.dob):null,old=age!=null&&mx!=null&&age>mx;
+        ${mem.map(a=>{const age=aAge(a)!=null?aAge(a):null,old=age!=null&&mx!=null&&age>mx;
           return `<div class="browx ${old?"old":""}"><button class="brow" data-act="openTeams" data-id="${a.id}">${thumb(a,30)}<span class="bn"><b>${esc(fullName(a))}</b><small>${curCode(a)?curCode(a)+" · ":""}${age!=null?`${age} in ${ageYear()}`:"No DOB"}${g.d==="dance"?((a.curTeams||[]).find(t=>t.team===tn)||{}).styles?.length?" · "+esc(((a.curTeams||[]).find(t=>t.team===tn)).styles.join(", ")):"":posName(a)?" · "+esc(posName(a)):""}</small>${old?`<span class="outb">Ages out → ${divFor(age)}</span>`:""}${sugChips(a,g.d)}</span></button>${isDirector()&&ti2&&!old2(a)?(plist(a,g.d).some(e=>e.team===tn)?`<span class="staydone">✓ Staying</span>`:`<button class="staybtn" data-act="bStay" data-id="${a.id}" data-t="${esc(tn)}">↺ Stay</button>`):""}${sugSelect(a,g.d)}</div>`}).join("")}</div>`}).join("");
     if(cards.trim()){shownAny=true;if(g.d!==lastD){h+=`<h3 class="bsh">${g.d==="dance"?"Dance":"Cheer"} teams</h3>`;lastD=g.d}h+=`<div class="btier">${esc(g.name)}</div><div class="bgrid">${cards}</div>`}
   });
@@ -2692,7 +2693,7 @@ function tourCard(t,past){const kids=tourKids(t);
   return `<div class="tcard ${isNew?"new":""}">
     <div class="tch"><span class="ttime">${tTime(t.time)}</span><div class="tcn"><b>${esc(tourFirsts(t))}${isNew?`<i class="tnew">New</i>`:""}</b>
       <small>${kids.length>1?`${kids.length} children · `:""}${esc(t.parentName||"")}</small></div>${st}</div>
-    <div class="tkids">${kids.map((k,i)=>{const a=kidMatch(k);return `<div class="tkid"><span><b>${esc(k)}</b><small>${a?`${isCur(a)?"Current athlete":"In tryouts"}${a.dob?` · ${divAge(a.dob)} in ${ageYear()}`:""}`:"Not in the app yet"}</small></span>${a?`<button class="btn ghost" data-act="open" data-id="${a.id}">Open</button>`:`<button class="btn ghost" data-act="tourAdd" data-id="${esc(t.id)}" data-i="${i}">＋ Add</button>`}</div>`}).join("")}</div>
+    <div class="tkids">${kids.map((k,i)=>{const a=kidMatch(k);return `<div class="tkid"><span><b>${esc(k)}</b><small>${a?`${isCur(a)?"Current athlete":"In tryouts"}${aAge(a)!=null?` · ${aAge(a)} in ${ageYear()}`:""}`:"Not in the app yet"}</small></span>${a?`<button class="btn ghost" data-act="open" data-id="${a.id}">Open</button>`:`<button class="btn ghost" data-act="tourAdd" data-id="${esc(t.id)}" data-i="${i}">＋ Add</button>`}</div>`}).join("")}</div>
     <div class="tcb">
       <div><span>Parent</span><b>${esc(t.parentName||"")}</b></div>
       <div><span>Mobile</span><a href="tel:${esc(String(t.phone||"").replace(/[^\d+]/g,""))}">${esc(t.phone||"")}</a></div>
@@ -2824,7 +2825,7 @@ function buildPdf(){
     doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(110);doc.text(`${list.length} athletes · printed ${new Date().toLocaleDateString("en-AU")}`,12,22);
     doc.autoTable({startY:27,margin:{left:12,right:12},styles:{fontSize:9,cellPadding:2,valign:"top"},headStyles:{fillColor:[232,164,211],textColor:20},
       head:[["#","Name",`Age ${ageYear()}`,"Age groups","Trying out","Medical","Here"]],
-      body:list.map(a=>[pad3(a.num),fullName(a),a.dob?String(divAge(a.dob)):"",divLabel(a),TYPE_LABEL[a.tryoutType]||"",a.medical||"",""]),
+      body:list.map(a=>[pad3(a.num),fullName(a),aAge(a)!=null?String(aAge(a)):"",divLabel(a),TYPE_LABEL[a.tryoutType]||"",a.medical||"",""]),
       columnStyles:{0:{fontStyle:"bold",cellWidth:14},2:{cellWidth:14},6:{cellWidth:12}},
       didDrawCell:d=>{if(d.section==="body"&&d.column.index===6){const sz=4.5;d.doc.setDrawColor(60);d.doc.rect(d.cell.x+(d.cell.width-sz)/2,d.cell.y+1.8,sz,sz)}}});
   }
@@ -2840,7 +2841,7 @@ function vPrint(){
   <div class="printarea">
     <h2 class="ph2">${esc(S.settings.season)} tryouts · ${list.length} athletes</h2>
     ${mode==="list"?`<table class="ptable"><tr><th>#</th><th>Name</th><th>Age ${ageYear()}</th><th>Age groups</th><th>Trying out</th><th>Medical</th><th>✓</th></tr>
-      ${list.map(a=>`<tr><td><b>${pad3(a.num)}</b></td><td>${esc(fullName(a))}</td><td>${a.dob?divAge(a.dob):""}</td><td>${esc(divLabel(a))}</td><td>${esc(TYPE_LABEL[a.tryoutType]||"")}</td><td>${a.medical?"⚕ "+esc(a.medical):""}</td><td class="box"></td></tr>`).join("")}</table>`
+      ${list.map(a=>`<tr><td><b>${pad3(a.num)}</b></td><td>${esc(fullName(a))}</td><td>${aAge(a)!=null?aAge(a):""}</td><td>${esc(divLabel(a))}</td><td>${esc(TYPE_LABEL[a.tryoutType]||"")}</td><td>${a.medical?"⚕ "+esc(a.medical):""}</td><td class="box"></td></tr>`).join("")}</table>`
     :`<div class="pcards">${list.map(a=>`<div class="pcard"><b>${pad3(a.num)}</b><span>${esc(fullName(a))}</span></div>`).join("")}</div>`}
   </div>`;
 }
@@ -3102,7 +3103,7 @@ const actions={
     for(const j of jobs){try{await saveTeamRoles(j.a,j.k,j.keys,d);n++}catch(e){fail++}}
     toast(fail?`Saved ${n}, ${fail} failed`:`${el.dataset.team} ${d==="dance"?"styles":"roles"} saved`);render()},
   async tlAdd(el){const a=find(el.dataset.id),team=el.dataset.team,ti=teamInfo(team);if(!a||!ti)return;
-    const mx=teamMax(team);if(a.dob&&mx!=null&&divAge(a.dob)>mx&&!await ask(`${fullName(a)} is too old for ${team}'s age group in ${ageYear()}. Add anyway?`,"Add anyway"))return;
+    const mx=teamMax(team);if(aAge(a)!=null&&mx!=null&&aAge(a)>mx&&!await ask(`${fullName(a)} is too old for ${team}'s age group in ${ageYear()}. Add anyway?`,"Add anyway"))return;
     if(ti.d==="dance"&&!discsOf(a).includes("dance")){try{await B.updateAthlete(a.id,{tryoutType:discsOf(a).includes("cheer")?"both":"dance"})}catch(e){}}
     await addSuggestion(find(a.id)||a,ti.d,ti.tier,team)},
   tlRemove(el){const a=find(el.dataset.id),d=el.dataset.d,k=el.dataset.k;if(!a)return;const e=findEntry(a,d,k);if(!e)return;const n=apprList(e).length;
@@ -3120,7 +3121,7 @@ const actions={
   bTeam(el){S.bteam=el.dataset.v;render()},
   async bStay(el){const a=find(el.dataset.id),tn=el.dataset.t,ti=teamInfo(tn);if(!a||!ti)return;el.disabled=true;await addSuggestion(a,ti.d,ti.tier,tn)},
   async bStayAll(el){const tn=el.dataset.t,ti=teamInfo(tn),mx=teamMax(tn);if(!ti)return;
-    const list=S.current.filter(a=>(a.curTeams||[]).some(t=>t.team===tn)&&!(a.dob&&mx!=null&&divAge(a.dob)>mx)&&!plist(a,ti.d).some(e=>e.team===tn));
+    const list=S.current.filter(a=>(a.curTeams||[]).some(t=>t.team===tn)&&!(aAge(a)!=null&&mx!=null&&aAge(a)>mx)&&!plist(a,ti.d).some(e=>e.team===tn));
     if(!list.length)return;if(!await ask(`Suggest ${tn} again for ${list.length} athlete${list.length===1?"":"s"}? Anyone who ages out is left off.`,"Suggest all"))return;
     for(const a of list)await addSuggestion(find(a.id),ti.d,ti.tier,tn);toast(`${list.length} suggested to stay on ${tn}`)},
   caTier(el){const c=caState();c.tier=el.dataset.v;c.team="";caSave();render()},
@@ -3542,7 +3543,7 @@ async function uploadVideo(id,file,skill,extra={}){
 function exportCsv(){
   const sk=skillList();
   const head=["Tryout #","Athlete code","Placement code","First name","Last name","DOB",`Age in ${ageYear()}`,"Eligible age groups","Tumbling levels","Status","Final team","Parent","Phone","Email","Previous gym","Experience","Medical notes","Trying out for","Cheer level competed","Position","Cheer assessment notes","Cheer skill notes",...sk.map(s=>s.cat+": "+s.name),"Does allstar dance","Dance styles / levels","Dance experience","Dance assessment notes",...DANCE_CATS.flatMap(c=>[`Dance ${c.name}`,`Dance ${c.name} notes`]),"Cheer tier","Cheer suggested teams","Cheer approvals","Dance tier","Dance suggested teams","Dance approvals",...SECTIONS.map(x=>x[1]+" complete"),"Videos","Notes"];
-  const rows=S.athletes.slice().sort((a,b)=>(a.num||0)-(b.num||0)).map(a=>[a.num,curCode(a),a.pcode||"",a.first,a.last,fmtDob(a.dob),a.dob?divAge(a.dob):"",divLabel(a),levelsTxt(a),STATUS_LABEL[statusOf(a)],a.team,a.parentName,a.parentPhone,a.parentEmail,a.prevGym,a.experience,a.medical,TYPE_LABEL[a.tryoutType]||"",a.cheerLevel||"",(a.cheerPositions||[]).join(", "),a.cheerAssessNotes||"",a.cheerSkillNotes||"",
+  const rows=S.athletes.slice().sort((a,b)=>(a.num||0)-(b.num||0)).map(a=>[a.num,curCode(a),a.pcode||"",a.first,a.last,fmtDob(a.dob),aAge(a)!=null?aAge(a):"",divLabel(a),levelsTxt(a),STATUS_LABEL[statusOf(a)],a.team,a.parentName,a.parentPhone,a.parentEmail,a.prevGym,a.experience,a.medical,TYPE_LABEL[a.tryoutType]||"",a.cheerLevel||"",(a.cheerPositions||[]).join(", "),a.cheerAssessNotes||"",a.cheerSkillNotes||"",
     ...sk.map(s=>{const tk=tickOf(a,s.key),t=techOf(a,s.key);return (tk?"Has it":"")+(t!=null?(tk?" · ":"")+"Tech "+t.toFixed(1):"")}),
     a.danceAllstar===true?"Yes":a.danceAllstar===false?"No":"",danceStylesTxt(a),a.danceExperience||"",a.danceAssessNotes||"",
     ...DANCE_CATS.flatMap(c=>{const x=(a.danceSkills||{})[c.id]||{};return [x.level||"",x.notes||""]}),
