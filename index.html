@@ -114,7 +114,7 @@ button{background:none;border:0;cursor:pointer}
 .tdrow.done .tdchk{background:var(--ok);border-color:var(--ok)}
 .tdmain{flex:1;min-width:0;all:unset;box-sizing:border-box;flex:1;display:grid;grid-template-columns:42px 1fr 44px 92px 110px;gap:10px;align-items:center;padding:9px 12px 9px 0;cursor:pointer}
 .tdn{min-width:0}.tdn b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdn small{color:var(--mut);font-size:11.5px}
-.tdc{font-size:13px;font-weight:700}.tdx{font-weight:600;color:var(--mut);font-size:12px}
+.tdc{font-size:13px;font-weight:700}.tdvid{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--pink);color:#fff;font-size:11px;font-weight:800;vertical-align:2px}.tdx{font-weight:600;color:var(--mut);font-size:12px}
 @media(max-width:560px){.tdhead{display:none}.tdmain{grid-template-columns:42px 1fr 52px;row-gap:2px}.tdmain .tdt,.tdmain .tdx{grid-column:2/4;font-size:11.5px;color:var(--mut);font-weight:600}.tdmain .tda{grid-row:1;grid-column:3;text-align:right;font-size:12px;white-space:nowrap}.tdmain .tda::after{content:" yrs";font-weight:600;color:var(--mut)}.tdmain .thumb{grid-row:1/4}}
 .donebtn{flex:1;min-width:160px;padding:13px;border-radius:14px;border:1.5px solid var(--ok);background:#f1fbf4;color:var(--ink);font-weight:800;font-size:13px}.donebtn b{color:var(--ok)}
 .botstats{margin:18px 0 6px}.botstats h4{margin:0 18px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
@@ -1056,7 +1056,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v58";
+const APP_VERSION="v59";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1277,7 +1277,7 @@ function autoDone(a){if(doneOf(a,"assessment"))return true;const ds=new Set(sess
 function tryDone(a){const t=a.tryDone;return t&&typeof t.v==="boolean"?t.v:autoDone(a)}
 function tdRow(a){const d=tryDone(a),man=a.tryDone&&typeof a.tryDone.v==="boolean";
   return `<div class="tdrow ${d?"done":""}"><button class="tdchk" data-act="tdTog" data-id="${a.id}" aria-label="Tryout complete">${d?"✓":""}</button>
-    <button class="tdmain" data-act="open" data-id="${a.id}">${thumb(a,42)}<span class="tdn"><b>${esc(fullName(a))}</b><small>${pad3(a.num)}${d?` · ${man?"Ticked by "+esc(a.tryDone.by||"coach"):"Auto-ticked"}`:""}</small></span>
+    <button class="tdmain" data-act="open" data-id="${a.id}">${thumb(a,42)}<span class="tdn"><b>${esc(fullName(a))}${(()=>{const n=(a.videos||[]).filter(v=>!isPhoto(v)).length;return n?` <span class="tdvid" title="${n} video${n===1?"":"s"}">🎥 ${n}</span>`:""})()}</b><small>${pad3(a.num)}${d?` · ${man?"Ticked by "+esc(a.tryDone.by||"coach"):"Auto-ticked"}`:""}</small></span>
     <span class="tdc tda">${aAge(a)!=null?aAge(a):"–"}</span><span class="tdc tdt">${esc(({"Cheer only":"Cheer","Dance only":"Dance","Cheer & Dance":"Cheer + Dance"})[bookType(a)]||"–")}</span><span class="tdc tdx">${esc(expShort(a)||a.expLevel||"–")}</span></button></div>`}
 function tdList(list){const f=S.tdf||"all",none=a=>!bookSess(a).length;
   const n={all:list.length,todo:list.filter(a=>!tryDone(a)).length,done:list.filter(tryDone).length,none:list.filter(none).length};
