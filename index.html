@@ -122,6 +122,10 @@ button{background:none;border:0;cursor:pointer}
 .dgwait{margin:10px 0;padding:16px;border-radius:16px;background:#f1fbf4;border:2px solid var(--ok);text-align:center}.dgwait div{font-weight:900;color:var(--ok);font-size:16px;margin-bottom:10px}.dgwait .btn{width:100%;padding:18px;font-size:17px}
 .tdrow.out{opacity:.55}.tdrow.here{background:#f1fbf4}.tdrow.here .tdchk.ck{background:var(--ok);border-color:var(--ok)}
 .tdchk.gp{color:#fff;font-size:13px;border:0}.tdchk.gpN,.tdchk.gN{background:#bbb}.tdchk.gA{background:#1f9d55}.tdchk.gB{background:#f08a24}.tdchk.gC{background:#3b6fd6}
+.pxcard{display:flex;align-items:center;gap:12px;margin:0 18px 12px;padding:12px 14px;border-radius:16px;background:#fff8e6;border:1.5px dashed #e0a800}
+.pxcard b{display:block;font-size:14px}.pxcard small{color:var(--mut);font-size:12px}.pxbtns{display:flex;gap:6px;margin-left:auto;flex:none}
+.pxbtns button{padding:10px 14px;border-radius:12px;border:0;background:#e0a800;color:#fff;font-weight:900;font-size:13px}
+.pxbar{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#e0a800;color:#fff;font-weight:900;font-size:12px;text-align:center;letter-spacing:.03em}
 .dgsize{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0}.dgsize span{font-size:12px;font-weight:800;color:var(--mut);margin-right:4px}
 .dgg{padding:7px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);background:var(--bg,#f4f1f3)}.dgd .sav{width:46px;height:46px;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.dgd .sav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .chgh{display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px}
@@ -1093,7 +1097,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v69";
+const APP_VERSION="v71";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1194,7 +1198,13 @@ function normItem(it){
   m=t.match(/^N(?:ovice)?\s*:\s*(.+)$/i);if(m)return {name:m[1].trim(),level:NOVICE};
   return {name:t,level:null};
 }
-function cats(){return (S.settings.skills||[]).map(c=>({cat:c.cat,items:(c.items||[]).map(normItem).filter(i=>i.name).map(i=>({...i,key:c.cat+"|"+i.name}))}))}
+const BEG_CAT="Beginner",BEG_ITEMS=["Forward roll","Backward roll","Handstand","Bridge","Cartwheel"];
+// Beginner sits above every other skill group. Its five skills are taken out of Standing/Running so they aren't listed twice.
+const BEG_OLD={"Forward roll":/standing/i,"Backward roll":/standing/i,"Handstand":/standing/i,"Bridge":/standing/i,"Cartwheel":/running/i};
+function cats(){const raw=(S.settings.skills||[]).map(c=>({cat:c.cat,items:(c.items||[]).map(normItem).filter(i=>i.name).map(i=>({...i,key:c.cat+"|"+i.name}))}));
+  if(raw.some(c=>c.cat===BEG_CAT))return raw;
+  return [{cat:BEG_CAT,items:BEG_ITEMS.map(n=>({name:n,level:null,key:BEG_CAT+"|"+n}))},...raw.map(c=>({...c,items:c.items.filter(i=>!(BEG_OLD[i.name]&&BEG_OLD[i.name].test(c.cat)))}))]}
+function begOld(k){if(!k.startsWith(BEG_CAT+"|"))return null;const n=k.slice(BEG_CAT.length+1),re=BEG_OLD[n];if(!re)return null;const c=(S.settings.skills||[]).find(c=>re.test(c.cat));return c?c.cat+"|"+n:null}
 function skillList(){const out=[];cats().forEach(c=>c.items.forEach(i=>out.push({cat:c.cat,name:i.name,level:i.level,key:i.key})));return out}
 function levelList(){const l=[...new Set(skillList().map(i=>i.level).filter(Boolean))].sort((a,b)=>a-b);return l.length?l:[1,2,3,4,5,6]}
 function hasLevels(a){return a.tumbleMain!=null&&a.tumbleMain!==""}
@@ -1249,8 +1259,8 @@ function danceStylesTxt(a){return Object.entries(a.danceStyles||{}).map(([st,l])
 const STATUS_LABEL={assess:"To be assessed",suggest:"Pending team suggestions",approve:"Pending approval",complete:"Complete"};
 const STATUS_SHORT={assess:"To be assessed",suggest:"Pending suggestions",approve:"Pending approval",complete:"Complete"};
 const STATUS_ORDER=["assess","suggest","approve","complete"];
-function find(id){return S.athletes.find(a=>a.id===id)||S.current.find(a=>a.id===id)}
-function allAth(){return [...S.athletes,...S.current]}
+function find(id){return S.athletes.find(a=>a.id===id)||S.current.find(a=>a.id===id)||(S.px||[]).find(a=>a.id===id)}
+function allAth(){return [...S.athletes,...S.current,...(S.px||[])]}
 function isCur(a){return !!a&&String(a.id).startsWith("c_")}
 /* Placement day sessions (from the Jotform booking) */
 function bookSess(a){return Array.isArray(a&&a.sessions)?a.sessions.filter(Boolean):[]}
@@ -1273,13 +1283,14 @@ function pgOf(a,x){const g=(a.pgroups||{})[pgKey(x)];return PG.includes(g)?g:""}
 function pgStart(x,g){return pgYoung(x)?(g==="A"?1:0.5):({A:2,B:1,C:0.5})[g]||0.5}
 function ckOf(a,x){return !!(a.checkin||{})[pgKey(x)]}
 const LADDER={
-  standing:{name:"Standing tumbling",cat:/standing/i,def:"Standing Tumbling",levels:[[0.5,["Forward roll","Backward roll","Bridge kickover"]],[1,["BWO","FWO","BWO switch"]],[2,["Standing BHS","Multiple standing BHS","BWO BHS"]],[3,["Connections: jump to BHS"]],[4,["Standing tuck","Standing BHS through to tuck"]],[5,["Standing BHS through to layout","Jump to tuck"]]]},
-  running:{name:"Running tumbling",cat:/running/i,def:"Running Tumbling",levels:[[0.5,["Cartwheel","RO"]],[1,["Cartwheel BWO","FWO cartwheel"]],[2,["RO BHS","Flyspring RO BHS"]],[3,["RO BHS back tuck","Front tuck (punch front)"]],[4,["RO BHS layout","Whip through to tuck"]],[5,["RO BHS full","Front tuck stepout through to full"]]]},
+  beginner:{name:"Beginner",cat:/^beginner$/i,def:"Beginner",levels:[[0.25,["Forward roll","Backward roll","Handstand","Bridge","Cartwheel"]]]},
+  standing:{name:"Standing tumbling",cat:/standing/i,def:"Standing Tumbling",levels:[[0.5,["Bridge kickover"]],[1,["BWO","FWO","BWO switch"]],[2,["Standing BHS","Multiple standing BHS","BWO BHS"]],[3,["Connections: jump to BHS"]],[4,["Standing tuck","Standing BHS through to tuck"]],[5,["Standing BHS through to layout","Jump to tuck"]]]},
+  running:{name:"Running tumbling",cat:/running/i,def:"Running Tumbling",levels:[[0.5,["RO"]],[1,["Cartwheel BWO","FWO cartwheel"]],[2,["RO BHS","Flyspring RO BHS"]],[3,["RO BHS back tuck","Front tuck (punch front)"]],[4,["RO BHS layout","Whip through to tuck"]],[5,["RO BHS full","Front tuck stepout through to full"]]]},
   jumps:{name:"Jumps",cat:/jump/i,def:"Jumps",jumps:true,levels:[[null,["Toe touch","Pike","Hurdler","Jump sequence x3"]]]}};
 function ldCat(stn){const L=LADDER[stn],c=cats().find(c=>L.cat.test(c.cat));return c?c.cat:L.def}
-function ldLvl(l){return l==null?"":l<1?"Base":"Level "+l}
+function ldLvl(l){return l==null?"":l<0.5?"Beginner":l<1?"Novice":"Level "+l}
 function stSeq(stn,start){const L=LADDER[stn],cat=ldCat(stn);
-  return L.levels.filter(([l])=>l==null||l>=start).flatMap(([l,names])=>names.map(n=>({key:cat+"|"+n,name:n,level:l,cat,score:!!L.jumps})))}
+  return L.levels.filter(([l])=>l==null||stn==="beginner"||l>=start).flatMap(([l,names])=>names.map(n=>({key:cat+"|"+n,name:n,level:l,cat,score:!!L.jumps})))}
 function ldRes(a,k){return (a.ladder||{})[k]||null}
 const RES={landed:["Landed","r-landed"],spot:["With spot","r-spot"],notyet:["Not yet","r-notyet"],skip:["Skip","r-skip"],score:["","r-score"]};
 function resTxt(r){return !r?"":r.r==="score"?String(r.v):RES[r.r]?RES[r.r][0]:""}
@@ -1334,7 +1345,7 @@ function dgUnits(sess,choreo,size){const l=dgMembers(sess);if(!choreo)return l.m
 function dgIsCh(){const d=S.dg;return d&&d.cat!=null&&dgCats()[d.cat].skills[0].key===DANCE_CHOREO}
 function vDGroup(){const d=S.dg;if(!d)return vHome();const x=allSessions().find(z=>z.key===d.sess),cs=dgCats();
   const up=S.stUp.length?`<div class="stup">Uploading ${S.stUp.length} video${S.stUp.length===1?"":"s"} · ${Math.round(S.stUp.reduce((t,u)=>t+u.pct,0)/S.stUp.length)}% · keep the app open<div class="bar"><i style="width:${S.stUp.reduce((t,u)=>t+u.pct,0)/S.stUp.length}%"></i></div></div>`:"";
-  const top=`<div class="sttop"><button class="icon" data-act="dgExit" aria-label="Close">✕</button><h2>${d.cat==null?"Dance tryouts":esc(cs[d.cat].name)}<small>${esc(x?x.label:"")}${x&&x.time?" · "+esc(x.time):""} · ${dgMembers(d.sess).length} dancer${dgMembers(d.sess).length===1?"":"s"}</small></h2></div>`;
+  const top=`${pxBar()}<div class="sttop"><button class="icon" data-act="dgExit" aria-label="Close">✕</button><h2>${d.cat==null?"Dance tryouts":esc(cs[d.cat].name)}<small>${esc(x?x.label:"")}${x&&x.time?" · "+esc(x.time):""} · ${dgMembers(d.sess).length} dancer${dgMembers(d.sess).length===1?"":"s"}</small></h2></div>`;
   if(d.cat==null)return `<div class="stwrap">${top}${up}<div class="dgcats">${cs.map((c,i)=>`<button class="dgcat ${d.fin[i]?"dn":""}" data-act="dgCat" data-v="${i}">${esc(c.name)}${d.fin[i]?" ✓":""}<small>${c.skills.length>1?c.skills.map(k=>esc(k.name)).join(" · "):"In small groups"}</small></button>`).join("")}</div>
     <p class="help" style="text-align:center">Pick a category. Group A goes first, one at a time. When they're done, tap Start group B, and so on. Choreography is filmed in small groups.</p></div>`;
   const sk=cs[d.cat].skills,q=sk[d.si],cur=d.order[d.i],ch=dgIsCh(),ca=cur&&find(cur.ids[0]),last=d.i>=d.order.length-1,nm=u=>u.ids.map(id=>(find(id)||{}).first||"").join(", ");
@@ -1348,7 +1359,7 @@ function vDGroup(){const d=S.dg;if(!d)return vHome();const x=allSessions().find(
     return h+`<button class="str ${i===d.i?"now":""}" data-act="dgGo" data-v="${i}">${ch?`<span class="nm"><b>Group of ${o.ids.length}</b><small>${esc(nm(o))}</small></span>`:`${stAvatar(a)}<span class="nm"><b>${esc(fullName(a))}</b><small>${a.num?"#"+a.num:""}</small></span>`}<span class="st q">${i===d.i?(d.rec?"Filming":"Up first"):st==="skip"?"Skipped":st?"✓ Done":""}</span></button>`}).join("")}</div>`;
   return `<div class="stwrap">${top}${up}${chips}<div class="stsk"><span>Skill ${d.si+1} of ${sk.length} · ${cur&&cur.g?"Group "+esc(cur.g):""}</span><b>${esc(q.name)}</b></div>${cam}${btns}${list}
     <p class="help" style="text-align:center;margin-top:10px">${ch?"Line each group up left to right as shown. Tap Next when they finish. Everyone in the group gets the clip, with names saved left to right.":"Tap Next as each dancer finishes. Each dancer gets their own clip. Tap a name to jump to them."}</p></div>`}
-async function dgUpload(blob,segs,key,ext){const ts=Date.now(),path=`athletes/${segs[0].id}/videos/dance_${ts}.${ext}`,job={pct:0};S.stUp.push(job);if(S.view==="dgroup")render();
+async function dgUpload(blob,segs,key,ext){if(isPx(segs[0]&&segs[0].id)){toast("Practice: video deleted, nothing saved");return}const ts=Date.now(),path=`athletes/${segs[0].id}/videos/dance_${ts}.${ext}`,job={pct:0};S.stUp.push(job);if(S.view==="dgroup")render();
   try{const url=await B.uploadFile(path,blob,p=>{job.pct=p;if(S.view==="dgroup"&&!(dgUpload._t>Date.now()-700)){dgUpload._t=Date.now();render()}});
     let i=0;for(const g of segs){if(!find(g.id))continue;const o={url,path,skill:key,at:ts+(i++),by:coachName(),dur:Math.max(1,Math.round(g.t1-g.t0)),t0:Math.round(g.t0*10)/10,t1:Math.round(g.t1*10)/10,round:true,shared:true};if(g.th)o.th=g.th;if(g.lr)o.lr=g.lr;await B.addToList(g.id,"videos",o)}
     toast(`${skillName(key)} saved · ${segs.length} clip${segs.length===1?"":"s"} ✦`)}
@@ -1373,7 +1384,7 @@ function tsHtml(){const p=S.tsPick,x=allSessions().find(z=>z.key===p.sess);if(!x
   if(!p.stn)return `<div class="stpick"><h3 style="margin:0 0 4px">Start tryout</h3><div class="sub">${esc(x.label)}${x.time?" · "+esc(x.time):""}</div><h4>What are you filming?</h4>
     <div class="dgcats">${Object.entries(LADDER).map(([k,L])=>`<button class="dgcat" data-act="tsPk" data-k="stn" data-v="${k}">${esc(L.name)}</button>`).join("")}</div></div>`;
   return `<div class="stpick"><h3 style="margin:0 0 4px">${esc(LADDER[p.stn].name)}</h3><div class="sub">${esc(x.label)} · pick a group</div><h4>Which group?</h4>
-    <div class="dgcats">${PG.map(g=>{const n=sessMembers(x,g).length;return `<button class="dgcat" data-act="tsPk" data-k="g" data-v="${g}" ${n?"":"disabled"}>Group ${g}<small>${n} athlete${n===1?"":"s"}${LADDER[p.stn].jumps?"":" · starts "+esc(ldLvl(pgStart(x,g)))}</small></button>`}).join("")}</div>
+    <div class="dgcats">${PG.map(g=>{const n=sessMembers(x,g).length;return `<button class="dgcat" data-act="tsPk" data-k="g" data-v="${g}" ${n?"":"disabled"}>Group ${g}<small>${n} athlete${n===1?"":"s"}${LADDER[p.stn].jumps||p.stn==="beginner"?"":" · starts "+esc(ldLvl(pgStart(x,g)))}</small></button>`}).join("")}</div>
     <button class="linkbtn" data-act="tsPk" data-k="stn" data-v="">‹ Back</button></div>`}
 function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel&&!a.dayNote)return "";
   return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}${a.dayNote?`<div><span>Parent note:</span> ${esc(a.dayNote)}</div>`:""}${a.commitment?`<div><span>Commitment:</span> ${esc(a.commitment)}</div>`:""}${a.age27&&!a.dob?`<div><span>Age in 2027:</span> ${esc(String(a.age27))} (no DOB yet)</div>`:""}</div>`}
@@ -1591,6 +1602,26 @@ function DemoBackend(){
 }
 
 const B = DEMO ? DemoBackend() : FirebaseBackend();
+/* ---------- Practice session: pretend athletes, nothing saved ---------- */
+const isPx=id=>String(id||"").startsWith("px-");
+(function(){
+  const pxSet=(a,path,v)=>{let o=a;for(let i=0;i<path.length-1;i++){o[path[i]]=o[path[i]]&&typeof o[path[i]]==="object"?o[path[i]]:{};o=o[path[i]]}if(v==null)delete o[path[path.length-1]];else o[path[path.length-1]]=v};
+  const wrap=(n,fn)=>{const orig=B[n].bind(B);B[n]=(...args)=>fn(orig,...args)};
+  const done=()=>{render();return Promise.resolve()};
+  wrap("setField",(o,id,path,v)=>{if(!isPx(id))return o(id,path,v);const a=find(id);if(a)pxSet(a,path,v);return done()});
+  wrap("updateAthlete",(o,id,p)=>{if(!isPx(id))return o(id,p);const a=find(id);if(a)for(const [k,v] of Object.entries(p))pxSet(a,k.split("."),v);return done()});
+  wrap("setRating",(o,id,k,v)=>{if(!isPx(id))return o(id,k,v);const a=find(id);if(a){a.skills=a.skills||{};if(v==null)delete a.skills[k];else a.skills[k]=v}return done()});
+  wrap("addToList",(o,id,f,item)=>{if(!isPx(id))return o(id,f,item);const a=find(id);if(a&&f!=="videos")(a[f]=a[f]||[]).push(item);return done()});
+  wrap("removeFromList",(o,id,f,item)=>{if(!isPx(id))return o(id,f,item);const a=find(id);if(a&&a[f])a[f]=a[f].filter(x=>JSON.stringify(x)!==JSON.stringify(item));return done()});
+  wrap("uploadFile",(o,path,blob,onP)=>{if(/athletes\/px-/.test(path)){if(onP)onP(100);return Promise.resolve("")}return o(path,blob,onP)});
+  wrap("deleteFile",(o,path)=>/athletes\/px-/.test(path)?Promise.resolve():o(path));
+})();
+const PX_NAMES={cheer:[["Bella","Sparkle","A",11],["Ruby","Tumbles","A",12],["Mia","Backflip","A",10],["Zoe","Pompom","B",9],["Lily","Cartwheel","B",10],["Ava","Highkick","B",8],["Grace","Toetouch","C",8],["Chloe","Ponytail","C",7],["Isla","Glitter","C",9]],
+  dance:[["Poppy","Pirouette","A",11],["Willow","Leap","A",12],["Harper","Spotlight","A",10],["Sienna","Shimmy","B",9],["Eden","Groove","B",10],["Luna","Twirl","B",8],["Daisy","Jazzhands","C",7],["Ivy","Tapshoe","C",8],["Rosie","Ribbon","C",9]]};
+function pxMake(d){const sess=d==="dance"?"7-12 years Dance practice":"7-12 years Cheerleading practice",k=d==="dance"?"7-12 dance":"7-12 cheer";
+  return PX_NAMES[d].map(([f,l,g,age],i)=>({id:"px-"+d+i,px:true,first:f,last:l,num:900+i,age27:age,expLevel:["Minimal experience","Advanced","Brand new"][i%3],sessions:[sess],pgroups:{[k]:g},tumbleMain:null,createdAt:Date.now()}))}
+function pxBar(){return S.px?`<div class="pxbar">🎓 PRACTICE · pretend athletes · videos are deleted, nothing is saved</div>`:""}
+function practiceCard(){return `<div class="pxcard"><div><b>🎓 Practice session</b><small>Show staff how filming works. Pretend athletes, videos get deleted, nothing is saved.</small></div><div class="pxbtns"><button data-act="pxGo" data-v="cheer">Cheer</button><button data-act="pxGo" data-v="dance">Dance</button></div></div>`}
 
 /* ================================ VIEWS ================================ */
 function vLogin(){
@@ -1636,6 +1667,7 @@ function vHome(){
     <span class="topbtns">${isAdmin()?`<button class="hubbtn" data-act="go" data-v="hub">★ <span class="hl">Directors </span>hub${hubCount()?`<i>${hubCount()}</i>`:""}</button>`:""}<button class="icon" data-act="go" data-v="settings" aria-label="Settings">⚙️</button></span></div>
   ${modeSwitch()}
   ${tourBanner()}
+  ${practiceCard()}
   ${installBanner()}
   ${DEMO?`<div class="demo">Demo mode: data stays on this device only. Add your Firebase details to go live.</div>`:""}
   <div class="searchrow"><input class="search" id="search" placeholder="🔍  Name, parent, tryout # or team" value="${esc(S.q)}" data-keep autocomplete="off">
@@ -2053,14 +2085,14 @@ function vCurHome(){
   ${S.compareMode?`<div class="bottombar"><button class="btn ghost" data-act="toggleCompare">Cancel</button><button class="btn" data-act="go" data-v="compare" ${S.compareSel.length<2?"disabled":""}>Compare ${S.compareSel.length||""}</button></div>`:`<button class="fab" data-act="add" aria-label="Add current athlete">+</button>`}`;
 }
 function curCode(a){return a&&a.cnum?"C"+String(a.cnum).padStart(3,"0"):""}
-function nextCnum(){const m=Math.max(allAth().reduce((m,a)=>Math.max(m,+a.cnum||0),0),nextCnum.hi||0)+1;nextCnum.hi=m;return m}
+function nextCnum(){const m=Math.max(allAth().filter(a=>!a.px).reduce((m,a)=>Math.max(m,+a.cnum||0),0),nextCnum.hi||0)+1;nextCnum.hi=m;return m}
 // one-off: put back the athlete IDs the Pink Reveal staff site already uses for these six
 const ID_FIX={"briellah|taylor":384,"molly|robinson":385,"aviana|scott":386,"lexi|clarke":387,"mia|gray":388,"iylah|taylor":389};
 function idFix(){const nk=a=>String(a.first||"").toLowerCase().replace(/[^a-z]/g,"")+"|"+String(a.last||"").toLowerCase().replace(/[^a-z]/g,"");
   const all=allAth(),ch=all.filter(a=>!isCur(a)&&ID_FIX[nk(a)]&&+a.cnum!==ID_FIX[nk(a)]);if(!ch.length)return false;
   const T=new Set(Object.values(ID_FIX));if(all.some(a=>!ID_FIX[nk(a)]&&T.has(+a.cnum)))return false;
   S.cnumFix=true;Promise.all(ch.map(a=>B.updateAthlete(a.id,{cnum:ID_FIX[nk(a)]}).catch(()=>{}))).finally(()=>setTimeout(()=>{S.cnumFix=false},15000));return true}
-function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;if(idFix())return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
+function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;if(S.px)return;if(idFix())return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
   // athlete codes must be unique: when two share a number, the first keeps it (current athletes first, then oldest) and the rest get new ones
   const by={};all.forEach(a=>{if(a.cnum)(by[a.cnum]=by[a.cnum]||[]).push(a)});
   const dups=Object.values(by).filter(l=>l.length>1).flatMap(l=>l.sort((x,y)=>isCur(y)-isCur(x)||(!!x.jfId-!!y.jfId)||((x.jfAt||0)-(y.jfAt||0))||String(x.id).localeCompare(String(y.id))).slice(1));
@@ -2187,8 +2219,8 @@ function impTeams(v){const known=[...CUR_CHEER,...CUR_DANCE].flatMap(t=>t.teams)
 const TECH_GUIDE=[[1,"Developing","d"],[3,"Some technical errors","s"],[5,"Excellent","e"]];
 function techLabel(v){return v==null?"":v<2?"Developing":v<4?"Some technical errors":"Excellent"}
 function techCls(v){return v==null?"":v<2?"d":v<4?"s":"e"}
-function tickOf(a,k){return !!(a.ticks||{})[k]||(!isCur(a)&&(a.skills||{})[k]===2)}
-function techOf(a,k){const t=(a.tech||{})[k];if(t!=null)return +t;const s=(a.stars||{})[k];return s?+s:null}
+function tickOf(a,k){if(!!(a.ticks||{})[k]||(!isCur(a)&&(a.skills||{})[k]===2))return true;const o=begOld(k);if(o&&!(k in (a.ticks||{})))return !!(a.ticks||{})[o]||(!isCur(a)&&(a.skills||{})[o]===2);return false}
+function techOf(a,k){const t=(a.tech||{})[k];if(t!=null)return +t;const s=(a.stars||{})[k];if(s)return +s;const o=begOld(k);if(o){const t2=(a.tech||{})[o];if(t2!=null)return +t2;const s2=(a.stars||{})[o];return s2?+s2:null}return null}
 function itemLevel(k){const i=skillList().find(x=>x.key===k);return i?i.level:null}
 function levelPatch(a,k){if(!isCur(a))return null;const l=itemLevel(k),cur=curLevels(a);return l&&!cur.includes(l)?{levels:[...cur,l].sort((x,y)=>x-y)}:null}
 async function setTick(a,k,on){const lp=on?levelPatch(a,k):null;
@@ -2380,7 +2412,7 @@ function vStation(){const st=S.st,z=stState();if(!z)return `<div class="stwrap">
     :`${st.rec?resB+`<div class="stmain"><button class="btn ghost" data-act="stStop">■ End round</button></div>`
         :pending.length?`<div class="stmain"><button class="btn" data-act="stStart">● Start round</button><button class="btn ghost" data-act="stNoVid" title="Record results without video">No video</button></div>${st.novid?resB:""}`
         :`<div class="stmain"><button class="btn" data-act="stNext">Next skill ›</button></div><p class="help" style="text-align:center">${rows.some(r=>r.done)?"Round done.":"No one has moved up to this level. Tap a name for a bonus try, or go to the next skill."}</p>`}`;
-  return `<div class="stwrap"><div class="sttop"><button class="icon" data-act="stExit" aria-label="Close">✕</button><h2>${esc(title)}<small>${esc(sub)}</small></h2>${st.src==="ga"?`<button class="btn ghost caadd" data-act="stExit">▦ Grid</button>`:""}</div>
+  return `<div class="stwrap">${pxBar()}<div class="sttop"><button class="icon" data-act="stExit" aria-label="Close">✕</button><h2>${esc(title)}<small>${esc(sub)}</small></h2>${st.src==="ga"?`<button class="btn ghost caadd" data-act="stExit">▦ Grid</button>`:""}</div>
     ${up}${chips}${fin?"":skB}${cam}${body}${list}
     <p class="help" style="text-align:center;margin-top:10px">${jumps?"Score each jump 1 to 5. ":""}The next athlete is highlighted automatically. Tap a name to change who's up${jumps?"":", or to give someone a bonus try"}.</p></div>`}
 const ST_MIME=(()=>{try{for(const t of ["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t))return t}catch(e){}return ""})();
@@ -2392,7 +2424,7 @@ function stKill(){if(S.stRec&&S.stRec.state!=="inactive")try{S.stRec.stop()}catc
 function stT(){return S.st&&S.st.rec?(performance.now()-S.st.t0)/1000:0}
 async function stSaveRes(a,key,r,v){const o={r,at:Date.now(),by:coachName()};if(v!=null)o.v=v;
   try{await B.setField(a.id,["ladder",key],o);if(r==="landed")await setTick(a,key,true);if(r==="score")await setTech(a,key,v)}catch(e){toast("Couldn't save: "+e.message)}}
-async function stUpload(blob,segs,key,ext){const ts=Date.now(),first=segs[0].id,path=`athletes/${first}/videos/round_${ts}.${ext}`;
+async function stUpload(blob,segs,key,ext){if(isPx(segs[0]&&segs[0].id)){toast("Practice: video deleted, nothing saved");return}const ts=Date.now(),first=segs[0].id,path=`athletes/${first}/videos/round_${ts}.${ext}`;
   const job={pct:0};S.stUp.push(job);if(S.view==="station")render();
   try{const url=await B.uploadFile(path,blob,p=>{job.pct=p;if(S.view==="station"&&!(stUpload._t>Date.now()-700)){stUpload._t=Date.now();render()}});
     let i=0;for(const g of segs){const a=find(g.id);if(!a)continue;
@@ -3164,6 +3196,7 @@ function go(view,extra={}){
   if((view==="add"||view==="edit")&&S.view!=="add"&&S.view!=="edit")S.cf=null;
   if(view==="print"&&S.view!=="print")S.printBack=S.view==="hub"?"hub":"settings";
   if((S.view==="station"||S.view==="dgroup")&&view!==S.view)stKill();
+  if(S.px&&view!=="station"&&view!=="dgroup"){S.px=null;if(extra&&typeof extra.sess==="string"&&/practice/.test(extra.sess))extra.sess=""}
   Object.assign(S,{view},extra);
   if(view!=="add"&&view!=="edit"&&S.pendingPhoto){URL.revokeObjectURL(S.pendingPhoto.url);S.pendingPhoto=null}
   render();window.scrollTo(0,0);
@@ -3429,6 +3462,9 @@ const actions={
   div(el){S.div=el.dataset.v;render()},
   tdGo(el){S.sess="all";S.tdf=el.dataset.v==="done"?"done":"all";S.div="All";S.status="All";S.q="";render();window.scrollTo(0,0)},
   tdf(el){S.tdf=el.dataset.v;render()},
+  pxGo(el){const d=el.dataset.v;S.px=pxMake(d);const x=allSessions().find(z=>z.list.some(a=>a.px)&&z.d===d);if(!x)return;
+    if(d==="dance"){S.st={};S.dg={sess:x.key,order:[],cat:null,si:0,i:0,done:{},fin:{},rec:false,segs:[],size:4};go("dgroup")}
+    else{S.tsPick={sess:x.key,stn:""};openModal(tsHtml())}},
   tsOpen(el){S.tsPick={sess:el.dataset.v,stn:""};openModal(tsHtml())},
   tsPk(el){const p=S.tsPick;if(el.dataset.k==="stn"){p.stn=el.dataset.v;document.querySelector("#modal .mbox").innerHTML=tsHtml();return}
     closeModal();S.st={sess:p.sess,stn:p.stn,g:el.dataset.v,si:0,done:[],extra:[],rec:false,now:null,novid:false};go("station")},
