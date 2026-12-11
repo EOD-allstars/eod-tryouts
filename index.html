@@ -1043,7 +1043,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v55";
+const APP_VERSION="v56";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2428,8 +2428,8 @@ function csvDownload(name,head,rows){const csv=[head,...rows].map(r=>r.map(c=>{c
 const PR_ALIAS={"ld":"Lady Diamonds","babyboss":"Baby Boss Girls"};
 function prTeam(n){const k=String(n||"").toLowerCase().replace(/[^a-z0-9]/g,"");return PR_ALIAS[k]||n}
 function prAthletes(only){const l=(only==='try'?S.athletes:allAth()).filter(a=>a.first).slice().sort((a,b)=>(a.last||"").localeCompare(b.last||"")||(a.first||"").localeCompare(b.first||""));
-  csvDownload(`pink-reveal-athletes-${new Date().toISOString().slice(0,10)}.csv`,["Athlete ID","First name","Last name","Parent name","Parent email","Parent phone"],
-    l.map(a=>[curCode(a),a.first||"",a.last||"",a.parentName||"",a.parentEmail||"",a.parentPhone||""]));
+  csvDownload(`pink-reveal-athletes-${new Date().toISOString().slice(0,10)}.csv`,["Athlete ID","First name","Last name","Parent name","Parent email","Parent phone","Athlete type"],
+    l.map(a=>[curCode(a),a.first||"",a.last||"",a.parentName||"",a.parentEmail||"",a.parentPhone||"",isCur(a)?"Current":"New"]));
   toast(`${l.length} ${only==='try'?'new tryout ':''}athletes exported for the Pink Reveal ✦`)}
 function prTeams(){const rows=[],miss=[];let max=1;
   allAth().forEach(a=>{const t=[...plist(a,"cheer"),...plist(a,"dance")].filter(isFinal).map(p=>prTeam(p.team));const u=[...new Set(t)];
