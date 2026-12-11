@@ -117,6 +117,11 @@ button{background:none;border:0;cursor:pointer}
 .dgcat small{display:block;font-family:inherit;font-stretch:100%;text-transform:none;font-weight:600;font-size:12px;opacity:.85;margin-top:4px;letter-spacing:0}
 .dgcat.dn{background:var(--white);color:var(--mut);border:1.5px solid var(--line)}
 .dgbtns{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px;margin:10px 0}.dgbtns .btn{padding:16px 6px;font-size:15px}
+.starttry{display:block;width:calc(100% - 36px);margin:2px 18px 14px;padding:18px;border:0;border-radius:16px;background:var(--pink);color:#fff;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:20px;letter-spacing:.04em;cursor:pointer}
+.dgcat:disabled{opacity:.4}
+.dgwait{margin:10px 0;padding:16px;border-radius:16px;background:#f1fbf4;border:2px solid var(--ok);text-align:center}.dgwait div{font-weight:900;color:var(--ok);font-size:16px;margin-bottom:10px}.dgwait .btn{width:100%;padding:18px;font-size:17px}
+.tdrow.out{opacity:.55}.tdrow.here{background:#f1fbf4}.tdrow.here .tdchk.ck{background:var(--ok);border-color:var(--ok)}
+.tdchk.gp{color:#fff;font-size:13px;border:0}.tdchk.gpN,.tdchk.gN{background:#bbb}.tdchk.gA{background:#1f9d55}.tdchk.gB{background:#f08a24}.tdchk.gC{background:#3b6fd6}
 .dgsize{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0}.dgsize span{font-size:12px;font-weight:800;color:var(--mut);margin-right:4px}
 .dgg{padding:7px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);background:var(--bg,#f4f1f3)}.dgd .sav{width:46px;height:46px;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.dgd .sav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .chgh{display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px}
@@ -1071,7 +1076,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v63";
+const APP_VERSION="v64";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1246,7 +1251,7 @@ function allSessions(){const m={};allAth().forEach(a=>sessOf(a).forEach(x=>{(m[x
 const PG=["A","B","C"];
 function pgKey(x){return String(x.label||"").toLowerCase()}
 function pgYoung(x){return /^3\s*-\s*6/.test(x.age||"")}
-function pgLabel(x,g){if(!g)return "No group";return pgYoung(x)?({A:"Potential / advanced",B:"Mature beginners",C:"Lil bubbas"})[g]:"Group "+g}
+function pgLabel(x,g){return g?"Group "+g:"No group"}
 function pgOf(a,x){const g=(a.pgroups||{})[pgKey(x)];return PG.includes(g)?g:""}
 function pgStart(x,g){return pgYoung(x)?(g==="A"?1:0.5):({A:2,B:1,C:0.5})[g]||0.5}
 function ckOf(a,x){return !!(a.checkin||{})[pgKey(x)]}
@@ -1268,18 +1273,14 @@ function jumpAvg(a){const cat=ldCat("jumps"),v=LADDER.jumps.levels[0][1].map(n=>
 function sessMembers(x,g){return x.list.filter(a=>g===undefined||pgOf(a,x)===g).slice().sort((p,q)=>(isCur(p)-isCur(q))||((p.num||999)-(q.num||999))||(p.first||"").localeCompare(q.first||""))}
 function tagTile(html,cls,badge){return `<div class="tw ${cls}">${badge}${html}</div>`}
 function sessDetail(x){const m=S.smode||"",all=sessMembers(x),nck=all.filter(a=>ckOf(a,x)).length;
-  const bar=`<div class="sbar"><button class="${m==="checkin"?"on":""}" data-act="smode" data-v="checkin">✓ Check-in ${nck}/${all.length}</button><button class="${m==="groups"?"on":""}" data-act="smode" data-v="groups">Edit groups</button><button class="${m==="summary"?"on":""}" data-act="smode" data-v="summary">Summary</button>${x.d==="dance"?`<button class="go" data-act="dgOpen" data-v="${esc(x.key)}">🎥 Film dance</button>`:`<button class="go" data-act="stOpen" data-v="${esc(x.key)}">▶ Stations</button>`}</div>`;
+  const bar=`<div class="sbar"><button class="${m==="checkin"?"on":""}" data-act="smode" data-v="checkin">✓ Check-in ${nck}/${all.length}</button><button class="${m==="groups"?"on":""}" data-act="smode" data-v="groups">Edit groups</button><button class="${m==="summary"?"on":""}" data-act="smode" data-v="summary">Summary</button></div><button class="starttry" data-act="${x.d==="dance"?"dgOpen":"tsOpen"}" data-v="${esc(x.key)}">▶ Start tryout</button>`;
   const help=m==="checkin"?`<div class="smhelp">Tap each athlete as they arrive. Stations only show checked-in athletes once anyone is checked in. Tap <b>✓ Check-in</b> again when done.</div>`
     :m==="groups"?`<div class="smhelp">Tap an athlete to move them: ${PG.map(g=>esc(pgLabel(x,g))).join(" → ")} → no group. Tap <b>Edit groups</b> again when done.</div>`:"";
   if(m==="summary")return bar+sessSummary(x);
   const sec=[...PG,""].map(g=>{const l=sessMembers(x,g);if(!l.length&&g==="")return "";
     const ck=l.filter(a=>ckOf(a,x)).length;
-    return `<div class="ghead"><i class="g${g||"N"}"></i>${esc(pgLabel(x,g))} <small>${l.length} athlete${l.length===1?"":"s"}${nck?` · ${ck} here`:""}${g?` · starts ${ldLvl(pgStart(x,g))}`:""}</small></div>
-      ${l.length?`<div class="grid">${l.map(a=>{let h=isCur(a)?curTile(a):tile(a);
-        if(m==="checkin")h=h.replace('data-act="open"','data-act="ckTog" data-s="'+esc(pgKey(x))+'"');
-        if(m==="groups")h=h.replace('data-act="open"','data-act="pgTog" data-s="'+esc(pgKey(x))+'"');
-        const here=ckOf(a,x),b=m==="groups"?`<span class="tbadge g${g||"N"}">${g||"–"}</span>`:here?`<span class="tbadge gA">✓ Here</span>`:"";
-        return tagTile(h,m==="checkin"&&!here?"out":"",b)}).join("")}</div>`:`<div class="empty" style="margin:0 18px">No one in this group yet.${m!=="groups"?" Tap Edit groups to add athletes.":""}</div>`}`}).join("");
+    return `<div class="ghead"><i class="g${g||"N"}"></i>${esc(pgLabel(x,g))} <small>${l.length} athlete${l.length===1?"":"s"}${nck?` · ${ck} here`:""}</small></div>
+      ${l.length?`<div class="tdlist"><div class="tdhead"><span>${m==="checkin"?"Here":m==="groups"?"Grp":"✓"}</span><span>Athlete</span><span>Age</span><span>Type</span><span>Experience</span></div>${l.map(a=>tdRow(a,m,x)).join("")}</div>`:`<div class="empty" style="margin:0 18px">No one in this group yet.${m!=="groups"?" Tap Edit groups to add athletes.":""}</div>`}`}).join("");
   return bar+help+sec}
 function sessSummary(x){
   return [...PG,""].map(g=>{const l=sessMembers(x,g);if(!l.length)return "";
@@ -1293,9 +1294,13 @@ function cheerDone(a){const L=a.ladder||{},ks=Object.keys(L);return ["standing",
 function danceFull(a){const ch=(((a.danceSkills||{}).choreo)||{}).level;return !!ch&&DANCE_SKILLS.every(c=>c.items.some(n=>{const k=c.cat+"|"+n;return tickOf(a,k)||techOf(a,k)!=null}))}
 function autoDone(a){if(doneOf(a,"assessment"))return true;const ds=new Set(sessOf(a).map(x=>x.d));if(!ds.size)return false;return (!ds.has("cheer")||cheerDone(a))&&(!ds.has("dance")||danceFull(a))}
 function tryDone(a){const t=a.tryDone;return t&&typeof t.v==="boolean"?t.v:autoDone(a)}
-function tdRow(a){const d=tryDone(a),man=a.tryDone&&typeof a.tryDone.v==="boolean";
-  return `<div class="tdrow ${d?"done":""}"><button class="tdchk" data-act="tdTog" data-id="${a.id}" aria-label="Tryout complete">${d?"✓":""}</button>
-    <button class="tdmain" data-act="open" data-id="${a.id}">${thumb(a,42)}<span class="tdn"><b>${esc(fullName(a))}${(()=>{const n=(a.videos||[]).filter(v=>!isPhoto(v)).length;return n?` <span class="tdvid" title="${n} video${n===1?"":"s"}">🎥 ${n}</span>`:""})()}</b><small>${pad3(a.num)}${d?` · ${man?"Ticked by "+esc(a.tryDone.by||"coach"):"Auto-ticked"}`:""}</small></span>
+function tdRow(a,m,x){const d=tryDone(a),man=a.tryDone&&typeof a.tryDone.v==="boolean",sk=x?esc(pgKey(x)):"";
+  const left=m==="checkin"?`<button class="tdchk ck" data-act="ckTog" data-s="${sk}" data-id="${a.id}" aria-label="Check in">${ckOf(a,x)?"✓":""}</button>`
+    :m==="groups"?`<button class="tdchk gp g${pgOf(a,x)||"N"}" data-act="pgTog" data-s="${sk}" data-id="${a.id}" aria-label="Change group">${pgOf(a,x)||"–"}</button>`
+    :`<button class="tdchk" data-act="tdTog" data-id="${a.id}" aria-label="Tryout complete">${d?"✓":""}</button>`;
+  const act=m==="checkin"?`data-act="ckTog" data-s="${sk}"`:m==="groups"?`data-act="pgTog" data-s="${sk}"`:`data-act="open"`;
+  return `<div class="tdrow ${m==="checkin"?(ckOf(a,x)?"here":"out"):m==="groups"?"":d?"done":""}">${left}
+    <button class="tdmain" ${act} data-id="${a.id}">${thumb(a,42)}<span class="tdn"><b>${esc(fullName(a))}${(()=>{const n=(a.videos||[]).filter(v=>!isPhoto(v)).length;return n?` <span class="tdvid" title="${n} video${n===1?"":"s"}">🎥 ${n}</span>`:""})()}</b><small>${isCur(a)?esc(curCode(a))+" · Current":pad3(a.num)}${d?` · ${man?"Ticked by "+esc(a.tryDone.by||"coach"):"Auto-ticked"}`:""}</small></span>
     <span class="tdc tda">${aAge(a)!=null?aAge(a):"–"}</span><span class="tdc tdt">${esc(({"Cheer only":"Cheer","Dance only":"Dance","Cheer & Dance":"Cheer + Dance"})[bookType(a)]||"–")}</span><span class="tdc tdx">${esc(expShort(a)||a.expLevel||"–")}</span></button></div>`}
 function tdList(list){const f=S.tdf||"all",none=a=>!bookSess(a).length;
   const n={all:list.length,todo:list.filter(a=>!tryDone(a)).length,done:list.filter(tryDone).length,none:list.filter(none).length};
@@ -1330,12 +1335,13 @@ function vDGroup(){const d=S.dg;if(!d)return vHome();const x=allSessions().find(
   const up=S.stUp.length?`<div class="stup">Uploading ${S.stUp.length} video${S.stUp.length===1?"":"s"} · ${Math.round(S.stUp.reduce((t,u)=>t+u.pct,0)/S.stUp.length)}% · keep the app open<div class="bar"><i style="width:${S.stUp.reduce((t,u)=>t+u.pct,0)/S.stUp.length}%"></i></div></div>`:"";
   const top=`<div class="sttop"><button class="icon" data-act="dgExit" aria-label="Close">✕</button><h2>${d.cat==null?"Dance tryouts":esc(cs[d.cat].name)}<small>${esc(x?x.label:"")}${x&&x.time?" · "+esc(x.time):""} · ${dgMembers(d.sess).length} dancer${dgMembers(d.sess).length===1?"":"s"}</small></h2></div>`;
   if(d.cat==null)return `<div class="stwrap">${top}${up}<div class="dgcats">${cs.map((c,i)=>`<button class="dgcat ${d.fin[i]?"dn":""}" data-act="dgCat" data-v="${i}">${esc(c.name)}${d.fin[i]?" ✓":""}<small>${c.skills.length>1?c.skills.map(k=>esc(k.name)).join(" · "):"In small groups"}</small></button>`).join("")}</div>
-    <p class="help" style="text-align:center">Pick what you're filming. Group A goes first, one at a time, then group B, then C, for each skill. Choreography is filmed in small groups.</p></div>`;
+    <p class="help" style="text-align:center">Pick a category. Group A goes first, one at a time. When they're done, tap Start group B, and so on. Choreography is filmed in small groups.</p></div>`;
   const sk=cs[d.cat].skills,q=sk[d.si],cur=d.order[d.i],ch=dgIsCh(),ca=cur&&find(cur.ids[0]),last=d.i>=d.order.length-1,nm=u=>u.ids.map(id=>(find(id)||{}).first||"").join(", ");
   const chips=`<div class="stchips">${sk.map((k,i)=>`<button class="${i===d.si?"on":""} ${i<d.si?"dn":""}" data-act="dgSkill" data-v="${i}">${esc(k.name)}</button>`).join("")}</div>`;
   const cam=`<div class="stcamw"><video id="stcam" autoplay muted playsinline></video>${S.stream?"":`<div class="stnocam">${d.camErr?esc(d.camErr):"Camera starts when you press Start"}</div>`}
     ${d.rec?`<span class="strec">● REC <span id="sttime">0:00</span></span>`:""}${ca?(ch?`<div class="stnow dgnow"><div><small>${d.rec?"Now filming":"First up"} · ${cur.g?"Group "+esc(cur.g):"No group"} · left to right</small><b>${esc(nm(cur).replace(/, /g,"  ·  "))}</b></div></div>`:`<div class="stnow">${stAvatar(ca)}<div><small>${d.rec?"Now filming":"First up"} · ${cur.g?"Group "+esc(cur.g):"No group"}${ca.num?" · #"+ca.num:""}</small><b>${esc(fullName(ca))}</b></div></div>`):""}</div>`;
   const btns=d.rec?`<div class="dgbtns"><button class="btn ghost" data-act="dgBack" ${d.i===0?"disabled":""}>‹ Back</button><button class="btn ghost" data-act="dgSkip">Skip</button><button class="btn" data-act="dgNext">${last?(d.si>=sk.length-1?"Finish ✓":"Next skill ›"):"Next ›"}</button></div>`
+    :d.wait?`<div class="dgwait"><div>✓ ${esc(d.wait.done)}</div><button class="btn" data-act="dgStart">▶ Start ${esc(d.wait.next)}</button></div>`
     :`${ch?`<div class="dgsize"><span>Dancers per group</span>${[2,3,4,5,6].map(k=>`<button class="chip ${d.size===k?"on":""}" data-act="dgSize" data-v="${k}">${k}</button>`).join("")}</div>`:""}<div class="stmain"><button class="btn" data-act="dgStart">● Start ${esc(q.name)}</button></div>`;
   let lg=null;const list=`<div class="stl">${d.order.map((o,i)=>{const a=find(o.ids[0]);if(!a)return "";const h=o.g!==lg?`<div class="dgg">${o.g?"Group "+esc(o.g):"No group"}</div>`:"";lg=o.g;const st=d.done[i];
     return h+`<button class="str ${i===d.i?"now":""}" data-act="dgGo" data-v="${i}">${ch?`<span class="nm"><b>Group of ${o.ids.length}</b><small>${esc(nm(o))}</small></span>`:`${stAvatar(a)}<span class="nm"><b>${esc(fullName(a))}</b><small>${a.num?"#"+a.num:""}</small></span>`}<span class="st q">${i===d.i?(d.rec?"Filming":"Up first"):st==="skip"?"Skipped":st?"✓ Done":""}</span></button>`}).join("")}</div>`;
@@ -1357,11 +1363,17 @@ async function dgRecStart(){const d=S.dg;S.st=S.st||{};if(!window.MediaRecorder)
   clearInterval(S.stTick);S.stTick=setInterval(()=>{const e=document.getElementById("sttime");if(e){const t=Math.floor(stT());e.textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}},500);return true}
 async function dgAdv(){const d=S.dg,sk=dgCats()[d.cat].skills;
   if(d.i<d.order.length-1){const g0=d.order[d.i].g;d.i++;
-    if(d.order[d.i].g!==g0&&d.segs.length){dgRecStop();await dgRecStart()}render();return}
+    if(d.order[d.i].g!==g0){dgRecStop();d.wait={done:"Group "+(g0||"–")+" done",next:d.order[d.i].g?"Group "+d.order[d.i].g:"No group"}}render();return}
   dgRecStop();d.i=0;d.done={};
-  if(d.si<sk.length-1){d.si++;render();return}
+  if(d.si<sk.length-1){d.wait={done:sk[d.si].name+" done",next:sk[d.si+1].name+" · "+(d.order[0].g?"Group "+d.order[0].g:"")};d.si++;render();return}
   d.fin[d.cat]=1;d.cat=null;stKill();toast("Category finished ✦ Pick the next one");render()}
 function dgRecStop(){const d=S.dg;if(S.stRec&&S.stRec.state!=="inactive")S.stRec.stop();clearInterval(S.stTick);d.rec=false;if(S.st)S.st.rec=false}
+function tsHtml(){const p=S.tsPick,x=allSessions().find(z=>z.key===p.sess);if(!x)return "";
+  if(!p.stn)return `<div class="stpick"><h3 style="margin:0 0 4px">Start tryout</h3><div class="sub">${esc(x.label)}${x.time?" · "+esc(x.time):""}</div><h4>What are you filming?</h4>
+    <div class="dgcats">${Object.entries(LADDER).map(([k,L])=>`<button class="dgcat" data-act="tsPk" data-k="stn" data-v="${k}">${esc(L.name)}</button>`).join("")}</div></div>`;
+  return `<div class="stpick"><h3 style="margin:0 0 4px">${esc(LADDER[p.stn].name)}</h3><div class="sub">${esc(x.label)} · pick a group</div><h4>Which group?</h4>
+    <div class="dgcats">${PG.map(g=>{const n=sessMembers(x,g).length;return `<button class="dgcat" data-act="tsPk" data-k="g" data-v="${g}" ${n?"":"disabled"}>Group ${g}<small>${n} athlete${n===1?"":"s"}${LADDER[p.stn].jumps?"":" · starts "+esc(ldLvl(pgStart(x,g)))}</small></button>`}).join("")}</div>
+    <button class="linkbtn" data-act="tsPk" data-k="stn" data-v="">‹ Back</button></div>`}
 function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel&&!a.dayNote)return "";
   return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}${a.dayNote?`<div><span>Parent note:</span> ${esc(a.dayNote)}</div>`:""}${a.commitment?`<div><span>Commitment:</span> ${esc(a.commitment)}</div>`:""}${a.age27&&!a.dob?`<div><span>Age in 2027:</span> ${esc(String(a.age27))} (no DOB yet)</div>`:""}</div>`}
 function curTile(a){const st=curStatus(a);
@@ -3415,10 +3427,13 @@ const actions={
   div(el){S.div=el.dataset.v;render()},
   tdGo(el){S.sess="all";S.tdf=el.dataset.v==="done"?"done":"all";S.div="All";S.status="All";S.q="";render();window.scrollTo(0,0)},
   tdf(el){S.tdf=el.dataset.v;render()},
+  tsOpen(el){S.tsPick={sess:el.dataset.v,stn:""};openModal(tsHtml())},
+  tsPk(el){const p=S.tsPick;if(el.dataset.k==="stn"){p.stn=el.dataset.v;document.querySelector("#modal .mbox").innerHTML=tsHtml();return}
+    closeModal();S.st={sess:p.sess,stn:p.stn,g:el.dataset.v,si:0,done:[],extra:[],rec:false,now:null,novid:false};go("station")},
   dgOpen(el){const l=dgMembers(el.dataset.v);if(!l.length){toast("No dancers in this session yet");return}S.st={};S.dg={sess:el.dataset.v,order:[],cat:null,si:0,i:0,done:{},fin:{},rec:false,segs:[],size:4};go("dgroup")},
-  dgCat(el){const d=S.dg;d.cat=+el.dataset.v;d.si=0;d.i=0;d.done={};d.order=dgUnits(d.sess,dgIsCh(),d.size);render()},
+  dgCat(el){const d=S.dg;d.wait=null;d.cat=+el.dataset.v;d.si=0;d.i=0;d.done={};d.order=dgUnits(d.sess,dgIsCh(),d.size);render()},
   dgSize(el){const d=S.dg;if(d.rec)return;d.size=+el.dataset.v;d.order=dgUnits(d.sess,true,d.size);d.i=0;d.done={};render()},
-  async dgStart(){const d=S.dg;if(await dgRecStart())render()},
+  async dgStart(){const d=S.dg;d.wait=null;if(await dgRecStart())render()},
   async dgNext(){const d=S.dg;if(!d.rec)return;const t=stT(),o=d.order[d.i];
     const th=frameJpg(document.getElementById("stcam")||{}),lr=o.ids.length>1?o.ids.map(id=>(find(id)||{}).first||"").join(", "):"";o.ids.forEach(id=>d.segs.push({id,u:d.i,t0:Math.max(0,d.turn-0.5),t1:t+0.3,th,lr}));d.done[d.i]=true;d.turn=t;await dgAdv()},
   async dgSkip(){const d=S.dg;if(!d.rec)return;d.done[d.i]="skip";d.turn=stT();await dgAdv()},
