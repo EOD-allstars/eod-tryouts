@@ -143,7 +143,12 @@ button{background:none;border:0;cursor:pointer}
 .plrow{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:10px 12px}.plrow.done{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
 .plhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .plwho{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;flex:1 1 220px;min-width:0}.plwho b{display:block;font-size:15px}.plwho small{color:var(--mut);font-size:12px}
-.plsels{display:flex;gap:8px;flex-wrap:wrap}
+.plsels{display:grid;grid-template-columns:150px 150px 34px;gap:8px;align-items:end;margin-left:auto}
+.plsel.none{display:block}.plsel select{width:100%;min-width:0!important}
+.plmenu{width:34px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:18px;font-weight:900;color:var(--mut);cursor:pointer}
+.tvsw small{font-weight:700;opacity:.7;margin-left:4px}
+.nbtns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center}.btn.small{padding:8px 12px;font-size:12.5px;width:auto}
+.nbx{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:12px;font-weight:800;color:var(--mut);cursor:pointer}.nbx.del{color:var(--bad);border-color:#f3c4c4}
 .plsel{display:flex;flex-direction:column;gap:2px;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 .plsel select{min-width:150px;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);font-size:14px;font-weight:700;background:#fff}
 .plsel.cheer.set select{border-color:var(--pink);background:#fde4f1}.plsel.dance.set select{border-color:#3a3a3a;background:#ececec}
@@ -152,7 +157,7 @@ button{background:none;border:0;cursor:pointer}
 .plv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.plv .pp{all:unset;position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:15px;display:grid;place-items:center}
 .plv em{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plnone{font-size:12px;color:var(--mut);padding:6px 0}
-@media(max-width:560px){.pltabs{grid-template-columns:repeat(2,1fr)}.plsel select{min-width:130px}}
+@media(max-width:560px){.pltabs{grid-template-columns:repeat(2,1fr)}.plsels{grid-template-columns:1fr 1fr 34px;width:100%}}
 .dgsize{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0}.dgsize span{font-size:12px;font-weight:800;color:var(--mut);margin-right:4px}
 .dgg{padding:7px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);background:var(--bg,#f4f1f3)}.dgd .sav{width:46px;height:46px;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.dgd .sav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .chgh{display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px}
@@ -1136,7 +1141,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v77";
+const APP_VERSION="v78";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1467,21 +1472,40 @@ function attOf(a,day){const same=t=>{if(!t)return false;const d=new Date(typeof 
 const PL_CHEER=[["cheerstars","Cheerstars"],["novice","Novice"],["elite1","Elite Level 1"],["level2","Level 2+"]];
 const PL_DANCE=[["stars","Stars / Novice"],["intermediate","Intermediate"],["premier","Premier"]];
 const PL_DIVS=[["tiny","Tiny"],["mini","Mini"],["youth","Youth"],["jso","Junior / Senior / Open"]];
-function plDiv(a){const g=aAge(a);if(g==null)return "jso";return g<=6?"tiny":g<=9?"mini":g<=12?"youth":"jso"}
+function plDiv(a){if(a.plDiv&&PL_DIVS.some(x=>x[0]===a.plDiv))return a.plDiv;const g=aAge(a);if(g==null)return "jso";return g<=6?"tiny":g<=9?"mini":g<=12?"youth":"jso"}
 function plDisc(a){const t=bookType(a)||"";const ds=new Set(sessOf(a).map(x=>x.d));const v=(a.videos||[]).map(v=>/^dance/i.test(skillCat(v.skill)||"")?"dance":"cheer");v.forEach(x=>ds.add(x));
   if(/cheer/i.test(t))ds.add("cheer");if(/dance/i.test(t))ds.add("dance");if(!ds.size)ds.add("cheer");return ds}
-function plPool(){return allAth().filter(a=>!a.px&&(bookSess(a).length||(a.videos||[]).length&&!isCur(a)))}
+function plTried(a){return (a.videos||[]).length>0||!!(a.tryDone&&a.tryDone.v)||Object.keys(a.checkin||{}).length>0}
+function plSt(a){if(a.px)return "";if(["place","need","off"].includes(a.plSt))return a.plSt;
+  if(isCur(a))return bookSess(a).length||(a.videos||[]).length?(plTried(a)?"place":"need"):"";return plTried(a)?"place":"need"}
+function plList(st){return allAth().filter(a=>plSt(a)===st)}
+function plPool(){return plList("place")}
 function plDone(a){const d=plDisc(a),p=a.place||{};return (!d.has("cheer")||p.cheer)&&(!d.has("dance")||p.dance)}
+function tabs0(pool,tab){return `<div class="pltabs">${PL_DIVS.map(([k,n])=>{const l=pool.filter(a=>plDiv(a)===k);return `<button class="${tab===k&&S.plf!=="off"?"on":""}" data-act="plTab" data-v="${k}">${esc(n)}<small>${l.filter(plDone).length}/${l.length}</small></button>`}).join("")}</div>`}
+function needRow(a,off){const d=plDisc(a),ss=bookSess(a);
+  return `<div class="plrow nrow"><div class="plhead"><button class="plwho" data-act="open" data-id="${a.id}">${thumb(a,46)}<span><b>${esc(fullName(a))}</b><small>${isCur(a)?esc(curCode(a))+" · Current":pad3(a.num)}${aAge(a)!=null?" · "+aAge(a)+" yrs":""} · ${[...d].map(x=>x==="cheer"?"Cheer":"Dance").join(" + ")}${ss.length?" · "+esc(ss.join(", ")):" · Not booked"}</small></span></button>
+    <div class="nbtns"><button class="btn small" data-act="plMove" data-id="${a.id}" data-v="place">Move to placements</button>${off?`<button class="btn small ghost" data-act="plMove" data-id="${a.id}" data-v="need">Needs tryout</button>`:""}${!off?`<button class="nbx" data-act="plMove" data-id="${a.id}" data-v="off" title="Remove from list">Remove</button>`:""}${!off&&isAdmin()?`<button class="nbx del" data-act="plDel" data-id="${a.id}" title="Delete athlete">🗑 Delete</button>`:""}</div></div></div>`}
+function needBody(){const q=(S.q||"").toLowerCase().trim();
+  const l=plList("need").filter(a=>!q||fullName(a).toLowerCase().includes(q)).sort((a,b)=>(isCur(a)-isCur(b))||(aAge(a)||0)-(aAge(b)||0)||fullName(a).localeCompare(fullName(b)));
+  return `<div class="searchrow"><input class="search" id="search" placeholder="🔍  Search name" value="${esc(S.q)}" data-keep autocomplete="off"></div>
+  <p class="help" style="margin:0 22px 10px">Athletes who haven't done a tryout yet. Once they're filmed they move to Placements by themselves.</p>
+  <div class="pllist">${l.length?l.map(a=>needRow(a)).join(""):`<div class="empty">Everyone has tried out 🎉</div>`}</div>
+  <div style="text-align:center;margin:16px"><button class="btn ghost small" data-act="tv" data-v="sess">Open tryout sessions ›</button></div>`}
 function plBody(){const pool=plPool(),tab=S.pltab||"tiny",f=S.plf||"all",q=(S.q||"").toLowerCase().trim();
   const inTab=pool.filter(a=>plDiv(a)===tab);
+  if(f==="off"){const off=plList("off").filter(a=>!q||fullName(a).toLowerCase().includes(q)).sort((a,b)=>fullName(a).localeCompare(fullName(b)));
+    return `${tabs0(pool,tab)}<div class="searchrow"><input class="search" id="search" placeholder="🔍  Search name" value="${esc(S.q)}" data-keep autocomplete="off"></div>
+    <div class="backrow"><button data-act="plF" data-v="all">‹ Back</button><h3>Removed from lists</h3><span>${off.length}</span></div>
+    <div class="pllist">${off.length?off.map(a=>needRow(a,true)).join(""):`<div class="empty">No one removed.</div>`}</div>`}
   const vis=inTab.filter(a=>f==="todo"?!plDone(a):f==="done"?plDone(a):true).filter(a=>!q||fullName(a).toLowerCase().includes(q))
     .sort((a,b)=>(aAge(a)||0)-(aAge(b)||0)||fullName(a).localeCompare(fullName(b)));
-  const tabs=`<div class="pltabs">${PL_DIVS.map(([k,n])=>{const l=pool.filter(a=>plDiv(a)===k);return `<button class="${tab===k?"on":""}" data-act="plTab" data-v="${k}">${esc(n)}<small>${l.filter(plDone).length}/${l.length}</small></button>`}).join("")}</div>`;
-  const chips=`<div class="chips">${[["all","All"],["todo","Not placed yet"],["done","Placed"]].map(([v,t])=>`<button class="chip ${f===v?"on":""}" data-act="plF" data-v="${v}">${t} <b>${v==="all"?inTab.length:v==="todo"?inTab.filter(a=>!plDone(a)).length:inTab.filter(plDone).length}</b></button>`).join("")}</div>`;
-  const sel=(a,d,opts)=>{const v=((a.place||{})[d])||"";return `<label class="plsel ${v?"set":""} ${d}"><span>${d==="cheer"?"Cheer":"Dance"}</span><select data-plsel="${d}" data-id="${a.id}"><option value="">Choose…</option>${opts.map(([k,n])=>`<option value="${k}" ${v===k?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`};
+  const tabs=tabs0(pool,tab);
+  const _t=`<div class="pltabs">${PL_DIVS.map(([k,n])=>{const l=pool.filter(a=>plDiv(a)===k);return `<button class="${tab===k?"on":""}" data-act="plTab" data-v="${k}">${esc(n)}<small>${l.filter(plDone).length}/${l.length}</small></button>`}).join("")}</div>`;
+  const chips=`<div class="chips">${[["all","All"],["todo","Not placed yet"],["done","Placed"]].map(([v,t])=>`<button class="chip ${f===v?"on":""}" data-act="plF" data-v="${v}">${t} <b>${v==="all"?inTab.length:v==="todo"?inTab.filter(a=>!plDone(a)).length:inTab.filter(plDone).length}</b></button>`).join("")}${plList("off").length?`<button class="chip ${f==="off"?"on":""}" data-act="plF" data-v="off">Removed <b>${plList("off").length}</b></button>`:""}</div>`;
+  const sel=(a,d,opts)=>{if(!plDisc(a).has(d))return `<span class="plsel none"></span>`;const v=((a.place||{})[d])||"";return `<label class="plsel ${v?"set":""} ${d}"><span>${d==="cheer"?"Cheer":"Dance"}</span><select data-plsel="${d}" data-id="${a.id}"><option value="">Choose…</option>${opts.map(([k,n])=>`<option value="${k}" ${v===k?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`};
   const row=a=>{const d=plDisc(a),vids=(a.videos||[]).filter(v=>!isPhoto(v)).slice().sort((x,y)=>(x.at||0)-(y.at||0));
     return `<div class="plrow ${plDone(a)?"done":""}"><div class="plhead"><button class="plwho" data-act="open" data-id="${a.id}">${thumb(a,46)}<span><b>${esc(fullName(a))}</b><small>${isCur(a)?esc(curCode(a))+" · Current":pad3(a.num)}${aAge(a)!=null?" · "+aAge(a)+" yrs":""} · ${[...d].map(x=>x==="cheer"?"Cheer":"Dance").join(" + ")}${expShort(a)?" · "+esc(expShort(a)):""}</small></span></button>
-      <div class="plsels">${d.has("cheer")?sel(a,"cheer",PL_CHEER):""}${d.has("dance")?sel(a,"dance",PL_DANCE):""}</div></div>
+      <div class="plsels">${sel(a,"cheer",PL_CHEER)}${sel(a,"dance",PL_DANCE)}<button class="plmenu" data-act="plMenu" data-id="${a.id}" aria-label="Move or remove" title="Move or remove">⋯</button></div></div>
       <div class="plcar">${vids.length?vids.map(v=>`<button class="plv" data-act="plPlay" data-id="${a.id}" data-at="${v.at}">${v.th?`<img src="${v.th}" alt="">`:`<i></i>`}<span class="pp">▶</span><em>${esc(skillName(v.skill))}</em></button>`).join(""):`<span class="plnone">No videos</span>`}</div></div>`};
   return `${tabs}<div class="searchrow"><input class="search" id="search" placeholder="🔍  Search name" value="${esc(S.q)}" data-keep autocomplete="off"></div>${chips}
     <div class="pllist">${vis.length?vis.map(row).join(""):`<div class="empty">${inTab.length?"No one matches.":"No athletes in this age group."}</div>`}</div>
@@ -1767,8 +1791,8 @@ function vHome(){
     <span class="topbtns">${isAdmin()?`<button class="hubbtn" data-act="go" data-v="hub">★ <span class="hl">Directors </span>hub${hubCount()?`<i>${hubCount()}</i>`:""}</button>`:""}<button class="icon" data-act="go" data-v="settings" aria-label="Settings">⚙️</button></span></div>
   ${modeSwitch()}
   ${tourBanner()}
-  <div class="tvsw"><button class="${S.tv!=="sess"?"on":""}" data-act="tv" data-v="place">Placements</button><button class="${S.tv==="sess"?"on":""}" data-act="tv" data-v="sess">Sessions</button></div>
-  ${S.tv!=="sess"?plBody():`${practiceCard()}
+  <div class="tvsw"><button class="${!S.tv||S.tv==="place"?"on":""}" data-act="tv" data-v="place">Placements <small>${plList("place").length}</small></button><button class="${S.tv==="need"||S.tv==="sess"?"on":""}" data-act="tv" data-v="need">Needs tryout <small>${plList("need").length}</small></button></div>
+  ${!S.tv||S.tv==="place"?plBody():S.tv==="need"?needBody():`<div class="backrow"><button data-act="tv" data-v="need">‹ Needs tryout</button><h3>Tryout sessions</h3></div>`+`${practiceCard()}
   ${installBanner()}
   ${DEMO?`<div class="demo">Demo mode: data stays on this device only. Add your Firebase details to go live.</div>`:""}
   <div class="searchrow"><input class="search" id="search" placeholder="🔍  Name, parent, tryout # or team" value="${esc(S.q)}" data-keep autocomplete="off">
@@ -3565,7 +3589,15 @@ const actions={
   tdGo(el){S.sess="all";S.tdf=el.dataset.v==="done"?"done":"all";S.div="All";S.status="All";S.q="";render();window.scrollTo(0,0)},
   tdf(el){S.tdf=el.dataset.v;render()},
   tv(el){S.tv=el.dataset.v;render()},
-  plTab(el){S.pltab=el.dataset.v;render()},
+  plTab(el){S.pltab=el.dataset.v;if(S.plf==="off")S.plf="all";render()},
+  plMenu(el){const a=find(el.dataset.id);if(!a)return;const cur=plDiv(a);
+    openModal(`<h3>${esc(fullName(a))}</h3><label>Move to age group</label><div class="chips fchips">${PL_DIVS.map(([k,n])=>`<button class="chip ${cur===k?"on":""}" data-act="plDivSet" data-id="${a.id}" data-v="${k}">${esc(n)}</button>`).join("")}</div>
+      ${a.plDiv?`<p class="help">Moved by hand. <a href="#" data-act="plDivSet" data-id="${a.id}" data-v="">Put back by age</a></p>`:""}
+      <div style="display:grid;gap:8px;margin-top:16px"><button class="btn ghost" data-act="plMove" data-id="${a.id}" data-v="need">Move to Needs tryout</button><button class="btn ghost" data-act="plMove" data-id="${a.id}" data-v="off">Remove from this list</button><button class="btn" data-act="closeModal">Done</button></div>`)},
+  async plDivSet(el,e){e&&e.preventDefault&&e.preventDefault();const a=find(el.dataset.id);if(!a)return;closeModal();try{await B.setField(a.id,["plDiv"],el.dataset.v||null);toast(el.dataset.v?`${a.first||"Athlete"} moved to ${PL_DIVS.find(x=>x[0]===el.dataset.v)[1]}`:"Back in their age group")}catch(err){toast("Couldn't save: "+err.message)}},
+  async plMove(el){const a=find(el.dataset.id),v=el.dataset.v;if(!a)return;closeModal();try{await B.setField(a.id,["plSt"],v);toast({place:"Moved to Placements",need:"Moved to Needs tryout",off:"Removed from list"}[v])}catch(err){toast("Couldn't save: "+err.message)}},
+  async plDel(el){const a=find(el.dataset.id);if(!a)return;if(!isAdmin()){toast("Only directors and admin can delete an athlete");return}
+    if(!await ask(`Delete ${fullName(a)}? This removes their profile, photo and videos for good.`,"Delete"))return;await B.deleteAthlete(a);toast("Deleted")},
   plF(el){S.plf=el.dataset.v;render()},
   plPlay(el){S.id=el.dataset.id;actions.playVid(el)},
   attExport(){const day=new Date(),rows=[];
