@@ -1116,7 +1116,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v75";
+const APP_VERSION="v76";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1434,6 +1434,15 @@ function mvHtml(){const m=S.mv,src=find(m.from);
     <label class="mvchk"><input type="checkbox" ${m.all?"checked":""} onchange="actions.mvAll()"> Move <b>all ${(src.videos||[]).length}</b> videos and photos from ${esc(src.first||"this athlete")}, not just this one</label>
     <label class="mvchk"><input type="checkbox" ${m.res?"checked":""} onchange="actions.mvRes()"> Also move the results (Has it / score)</label>
     <div id="mvList" class="mvlist">${mvList()}</div>`}
+// Who was there on a given day: checked in to a session, or filmed / marked that day
+function attOf(a,day){const same=t=>{if(!t)return false;const d=new Date(typeof t==="number"?t:(t.seconds?t.seconds*1000:t));return d.toDateString()===day.toDateString()};
+  const ck=Object.entries(a.checkin||{}).filter(([,t])=>same(t)).map(([k])=>k);
+  const vids=(a.videos||[]).filter(v=>same(v.at)&&!isPhoto(v));
+  const res=Object.values(a.ladder||{}).filter(r=>r&&same(r.at));
+  const sess=new Set(ck.map(k=>k.replace(/\b\w/g,c=>c.toUpperCase())));
+  vids.forEach(v=>{const c=skillCat(v.skill)||"";sess.add(/^dance/i.test(c)?"Dance":"Cheer")});
+  const td=a.tryDone&&a.tryDone.v&&same(a.tryDone.at);
+  return {here:!!(ck.length||vids.length||res.length||td),ck,vids:vids.length,res:res.length,sess:[...sess]}}
 function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel&&!a.dayNote)return "";
   return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}${a.dayNote?`<div><span>Parent note:</span> ${esc(a.dayNote)}</div>`:""}${a.commitment?`<div><span>Commitment:</span> ${esc(a.commitment)}</div>`:""}${a.age27&&!a.dob?`<div><span>Age in 2027:</span> ${esc(String(a.age27))} (no DOB yet)</div>`:""}</div>`}
 function curTile(a){const st=curStatus(a);
@@ -3031,7 +3040,7 @@ function vHub(){
     <div class="hsec"><h3>Recently finalised <span>${finals.length}</span></h3>
       ${finals.length?`<div class="bunsug">${finals.slice(0,12).map(x=>`<button class="brow" data-act="openTeams" data-id="${x.a.id}">${thumb(x.a,30)}<span class="bn"><b>${esc(fullName(x.a))}</b><small>${esc(teamLbl(x.p))} · ${fmtDay(x.at)}</small></span><i class="ok">✓</i></button>`).join("")}</div>`:`<p class="hnone">No final placements yet.</p>`}</div>
     <div class="hsec"><h3>Tools</h3><div class="htools">
-      <button class="tool" data-act="hubGA">⚡ Group assessments</button><button class="tool" data-act="go" data-v="board">▦ Teams board</button><button class="tool" data-act="go" data-v="import">⬆ Import athletes</button>
+      <button class="tool" data-act="hubGA">⚡ Group assessments</button><button class="tool" data-act="attExport">⬇ Attendance today</button><button class="tool" data-act="go" data-v="board">▦ Teams board</button><button class="tool" data-act="go" data-v="import">⬆ Import athletes</button>
       <button class="tool" data-act="exportTryBtn">⬇ Export tryouts</button>
       <button class="tool" data-act="exportCurBtn">⬇ Export current</button><button class="tool" data-act="cleanOpen">🧹 Remove athletes</button>${isDirector()?`<button class="tool" data-act="prAthNew">💗 Pink Reveal: new tryout athletes</button><button class="tool" data-act="prAth">💗 Pink Reveal: all athletes</button><button class="tool" data-act="prTeams">💗 Pink Reveal: final teams</button>`:""}${isDirector()?`<button class="tool" data-act="rollGo">🔁 Season rollover</button>`:""}</div></div>
   </div>`;
@@ -3511,6 +3520,13 @@ const actions={
   div(el){S.div=el.dataset.v;render()},
   tdGo(el){S.sess="all";S.tdf=el.dataset.v==="done"?"done":"all";S.div="All";S.status="All";S.q="";render();window.scrollTo(0,0)},
   tdf(el){S.tdf=el.dataset.v;render()},
+  attExport(){const day=new Date(),rows=[];
+    allAth().filter(a=>!a.px).forEach(a=>{const t=attOf(a,day);if(!t.here)return;
+      rows.push([fullName(a),a.first||"",a.last||"",curCode(a),isCur(a)?"":pad3(a.num).replace("#",""),isCur(a)?"Current":"Tryout",aAge(a)!=null?aAge(a):"",bookType(a)||"",bookSess(a).join("; "),t.sess.join("; "),t.ck.length?"Yes":"No",t.vids,t.res,tryDone(a)?"Yes":"No",a.parentName||"",a.parentPhone||"",a.parentEmail||""])});
+    rows.sort((x,y)=>(x[2]||"").localeCompare(y[2]||"")||x[0].localeCompare(y[0]));
+    if(!rows.length){toast("No one checked in or filmed today yet");return}
+    csvDownload(`EOD-attendance-${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,"0")}-${String(day.getDate()).padStart(2,"0")}.csv`,["Name","First name","Last name","Athlete code","Tryout #","Type","Age","Cheer or dance","Booked sessions","Attended today","Checked in","Videos today","Results today","Tryout complete","Parent","Phone","Email"],rows);
+    toast(`${rows.length} athletes attended today`)},
   psOpen(el){S.ps=el.dataset.v;S.psFrom=S.sess;go("printsheet")},
   psBack(){go("home",{sess:S.psFrom||S.ps})},
   psPrint(){
