@@ -129,6 +129,10 @@ button{background:none;border:0;cursor:pointer}
 .stres2{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin:10px 0}.stres2 button{padding:20px 8px;border-radius:16px;border:0;font-weight:900;font-size:18px;color:#fff}
 .stres2 .r-skip{background:#8a8590}.stres2 .r-landed{background:var(--ok);font-size:20px}
 .dgcats.lv .dgcat{padding:16px 14px;font-size:18px}.dgcats.lv .dgcat.dn{background:var(--white);color:var(--ink);border:1.5px solid var(--line)}
+.mvlist{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:14px}
+.mvrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}.mvrow:last-child{border-bottom:0}
+.mvrow span{flex:1;min-width:0}.mvrow b{display:block;font-size:14px}.mvrow small{color:var(--mut);font-size:11.5px}.mvrow i{font-style:normal;font-weight:800;color:var(--pink);font-size:12px}
+.mvchk{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;margin:0 0 8px}
 .dgsize{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0}.dgsize span{font-size:12px;font-weight:800;color:var(--mut);margin-right:4px}
 .dgg{padding:7px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);background:var(--bg,#f4f1f3)}.dgd .sav{width:46px;height:46px;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.dgd .sav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .chgh{display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px}
@@ -1112,7 +1116,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v74";
+const APP_VERSION="v75";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1413,6 +1417,23 @@ function vPrintSheet(){const x=allSessions().find(z=>z.key===S.ps);if(!x)return 
   const pages=[...PG,""].map(g=>{const l=sessMembers(x,g);if(!l.length)return "";const chunks=[];for(let i=0;i<l.length;i+=6)chunks.push(l.slice(i,i+6));
     return chunks.map((c,ci)=>`<section class="pspage"><header><h1>${esc(x.label)} · ${esc(pgLabel(x,g))}</h1><span>${x.time?esc(x.time)+" · ":""}${l.length} athlete${l.length===1?"":"s"}${chunks.length>1?` · page ${ci+1} of ${chunks.length}`:""}</span></header>${c.map(row).join("")}</section>`).join("")}).join("");
   return `<div class="psbar noprint"><button class="btn ghost" data-act="psBack">‹ Back</button><button class="btn" data-act="psPrint">🖨 Print</button><span>One page per group, up to 6 athletes a page. Print in portrait.</span></div><div class="psdoc">${pages||`<div class="empty">No athletes in this session.</div>`}</div>`}
+async function mvOne(m,v,srcId,dstId){const src=find(srcId),dst=find(dstId);
+  await B.removeFromList(src.id,"videos",v);await B.addToList(dst.id,"videos",{...v,movedFrom:src.id,movedBy:coachName(),movedAt:Date.now()});
+  const k=v.skill;if(m.res&&k){const s2=find(srcId),L=ldRes(s2,k),hadTick=tickOf(s2,k),t=techOf(s2,k);
+        if(L){await B.setField(dst.id,["ladder",k],{...L,movedFrom:src.id});await B.setField(src.id,["ladder",k],null)}
+        if(L&&L.r==="landed"||v.result==="landed"){await setTick(find(dst.id),k,true);if(hadTick)await setTick(find(src.id),k,false)}
+        if(v.tech!=null||(L&&L.r==="score")){const val=v.tech!=null?v.tech:(L&&L.v);if(val!=null){await setTech(find(dst.id),k,val);if(t!=null)await setTech(find(src.id),k,null)}}}}
+function mvCands(){const m=S.mv,src=find(m.from),q=(m.q||"").toLowerCase().trim();
+  const same=new Set(src?sessOf(src).flatMap(x=>(allSessions().find(z=>z.key===x.key)||{list:[]}).list.map(a=>a.id)):[]);
+  return allAth().filter(a=>a.id!==m.from&&!a.px).filter(a=>!q||(fullName(a)+" "+(a.num||"")+" "+curCode(a)).toLowerCase().includes(q))
+    .sort((a,b)=>(same.has(b.id)-same.has(a.id))||fullName(a).localeCompare(fullName(b))).slice(0,q?40:15).map(a=>({a,same:same.has(a.id)}))}
+function mvList(){const l=mvCands();return l.length?l.map(({a,same})=>`<button class="mvrow" data-act="mvGo" data-id="${a.id}">${thumb(a,32)}<span><b>${esc(fullName(a))}</b><small>${isCur(a)?esc(curCode(a))+" · Current":pad3(a.num)}${aAge(a)!=null?" · "+aAge(a)+" yrs":""}${same?" · same session":""}</small></span><i>Move here ›</i></button>`).join(""):`<p class="help">No one matches that.</p>`}
+function mvHtml(){const m=S.mv,src=find(m.from);
+  return `<div class="mhead"><div><h3 style="margin:0">Move to another athlete</h3><div class="sub">From ${esc(fullName(src))}</div></div><button class="icon" data-act="closeModal" aria-label="Close">✕</button></div>
+    <input class="in" type="search" placeholder="Search name or number" value="${esc(m.q)}" oninput="actions.mvQ(this)" autofocus style="width:100%;margin:6px 0 8px">
+    <label class="mvchk"><input type="checkbox" ${m.all?"checked":""} onchange="actions.mvAll()"> Move <b>all ${(src.videos||[]).length}</b> videos and photos from ${esc(src.first||"this athlete")}, not just this one</label>
+    <label class="mvchk"><input type="checkbox" ${m.res?"checked":""} onchange="actions.mvRes()"> Also move the results (Has it / score)</label>
+    <div id="mvList" class="mvlist">${mvList()}</div>`}
 function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel&&!a.dayNote)return "";
   return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}${a.dayNote?`<div><span>Parent note:</span> ${esc(a.dayNote)}</div>`:""}${a.commitment?`<div><span>Commitment:</span> ${esc(a.commitment)}</div>`:""}${a.age27&&!a.dob?`<div><span>Age in 2027:</span> ${esc(String(a.age27))} (no DOB yet)</div>`:""}</div>`}
 function curTile(a){const st=curStatus(a);
@@ -3635,8 +3656,18 @@ const actions={
     openModal(`<h3>${esc(skillName(v.skill))} <span class="sub">· ${fmtDay(v.at)}</span></h3>
       ${isPhoto(v)?`<img src="${esc(v.url)}" alt="" style="width:100%;max-height:66vh;object-fit:contain;border-radius:14px;background:#111;display:block;margin-bottom:12px">`:`<video src="${esc(v.url)}${v.t1?`#t=${v.t0||0},${v.t1}`:""}" ${v.t1?`data-t0="${v.t0||0}" data-t1="${v.t1}" ontimeupdate="segStop(this)"`:""} controls autoplay playsinline></video>`}
       ${v.lr?`<p style="margin:0 0 4px;font-weight:800">Left to right: ${esc(v.lr)}</p>`:""}<p class="sub" style="margin-bottom:14px">${esc(skillCat(v.skill))}${v.by?" · added by "+esc(v.by):""}</p>
-      <div class="row"><button class="btn danger" data-act="delVid" data-at="${v.at}">Delete</button><button class="btn ghost" data-act="closeModal">Close</button></div>`);
+      <div class="row"><button class="btn danger" data-act="delVid" data-at="${v.at}">Delete</button><button class="btn ghost" data-act="mvOpen" data-at="${v.at}">↔ Wrong athlete? Move</button><button class="btn ghost" data-act="closeModal">Close</button></div>`);
   },
+  mvOpen(el){const a=find(S.id);S.mv={from:a.id,at:el.dataset.at,q:"",res:true,all:false};openModal(mvHtml())},
+  mvAll(){S.mv.all=!S.mv.all;openModal(mvHtml())},
+  mvQ(el){S.mv.q=el.value;const l=document.getElementById("mvList");if(l)l.innerHTML=mvList()},
+  mvRes(){S.mv.res=!S.mv.res;openModal(mvHtml())},
+  async mvGo(el){const m=S.mv,src=find(m.from),dst=find(el.dataset.id);if(!src||!dst)return;
+    const list=m.all?(src.videos||[]).slice():(src.videos||[]).filter(x=>String(x.at)===m.at);if(!list.length)return;
+    closeModal();if(!await ask(m.all?`Move all ${list.length} videos and photos from ${fullName(src)} to ${fullName(dst)}?`:`Move this ${isPhoto(list[0])?"photo":"video"} from ${fullName(src)} to ${fullName(dst)}?`,"Move"))return;
+    try{for(const v of list){await mvOne(m,v,src.id,dst.id)}
+      toast(`Moved ${list.length>1?list.length+" items ":""}to ${fullName(dst)} ✓`)}catch(e){toast("Couldn't move: "+e.message)}},
+
   async delVid(el){
     const a=find(S.id);const v=(a.videos||[]).find(x=>String(x.at)===el.dataset.at);if(!v)return;
     closeModal();if(!await ask("Delete this video?"))return;await B.removeFromList(a.id,"videos",v);if(!v.shared)await B.deleteFile(v.path);toast("Video deleted");
