@@ -144,7 +144,7 @@ button{background:none;border:0;cursor:pointer}
 .plhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .plwho{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;flex:1 1 220px;min-width:0}.plwho b{display:block;font-size:15px}.plwho small{color:var(--mut);font-size:12px}
 .plsels{display:grid;grid-template-columns:150px 150px 34px;gap:8px;align-items:end;margin-left:auto}
-.plsel.none{display:block}.plsel select{width:100%;min-width:0!important}
+.plsel.none{display:block}.plnote{grid-column:1/3;padding:7px 10px;border-radius:10px;border:1.5px solid var(--line);font-size:13.5px;background:#fff;min-width:0;width:100%;box-sizing:border-box}.plnote:focus{outline:none;border-color:var(--pink)}.plsel select{width:100%;min-width:0!important}
 .plmenu{width:34px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:18px;font-weight:900;color:var(--mut);cursor:pointer}
 .tvsw small{font-weight:700;opacity:.7;margin-left:4px}
 .nbtns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center}.btn.small{padding:8px 12px;font-size:12.5px;width:auto}
@@ -1141,7 +1141,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v78";
+const APP_VERSION="v80";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1477,7 +1477,7 @@ function plDisc(a){const t=bookType(a)||"";const ds=new Set(sessOf(a).map(x=>x.d
   if(/cheer/i.test(t))ds.add("cheer");if(/dance/i.test(t))ds.add("dance");if(!ds.size)ds.add("cheer");return ds}
 function plTried(a){return (a.videos||[]).length>0||!!(a.tryDone&&a.tryDone.v)||Object.keys(a.checkin||{}).length>0}
 function plSt(a){if(a.px)return "";if(["place","need","off"].includes(a.plSt))return a.plSt;
-  if(isCur(a))return bookSess(a).length||(a.videos||[]).length?(plTried(a)?"place":"need"):"";return plTried(a)?"place":"need"}
+  if(isCur(a))return bookSess(a).length?(plTried(a)?"place":"need"):"";return plTried(a)?"place":"need"}
 function plList(st){return allAth().filter(a=>plSt(a)===st)}
 function plPool(){return plList("place")}
 function plDone(a){const d=plDisc(a),p=a.place||{};return (!d.has("cheer")||p.cheer)&&(!d.has("dance")||p.dance)}
@@ -1505,7 +1505,7 @@ function plBody(){const pool=plPool(),tab=S.pltab||"tiny",f=S.plf||"all",q=(S.q|
   const sel=(a,d,opts)=>{if(!plDisc(a).has(d))return `<span class="plsel none"></span>`;const v=((a.place||{})[d])||"";return `<label class="plsel ${v?"set":""} ${d}"><span>${d==="cheer"?"Cheer":"Dance"}</span><select data-plsel="${d}" data-id="${a.id}"><option value="">Choose…</option>${opts.map(([k,n])=>`<option value="${k}" ${v===k?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`};
   const row=a=>{const d=plDisc(a),vids=(a.videos||[]).filter(v=>!isPhoto(v)).slice().sort((x,y)=>(x.at||0)-(y.at||0));
     return `<div class="plrow ${plDone(a)?"done":""}"><div class="plhead"><button class="plwho" data-act="open" data-id="${a.id}">${thumb(a,46)}<span><b>${esc(fullName(a))}</b><small>${isCur(a)?esc(curCode(a))+" · Current":pad3(a.num)}${aAge(a)!=null?" · "+aAge(a)+" yrs":""} · ${[...d].map(x=>x==="cheer"?"Cheer":"Dance").join(" + ")}${expShort(a)?" · "+esc(expShort(a)):""}</small></span></button>
-      <div class="plsels">${sel(a,"cheer",PL_CHEER)}${sel(a,"dance",PL_DANCE)}<button class="plmenu" data-act="plMenu" data-id="${a.id}" aria-label="Move or remove" title="Move or remove">⋯</button></div></div>
+      <div class="plsels">${sel(a,"cheer",PL_CHEER)}${sel(a,"dance",PL_DANCE)}<button class="plmenu" data-act="plMenu" data-id="${a.id}" aria-label="Move or remove" title="Move or remove">⋯</button><input class="plnote" id="pln_${a.id}" data-keep data-plnote="${a.id}" placeholder="Notes…" value="${esc((a.place||{}).notes||"")}" maxlength="200" autocomplete="off"></div></div>
       <div class="plcar">${vids.length?vids.map(v=>`<button class="plv" data-act="plPlay" data-id="${a.id}" data-at="${v.at}">${v.th?`<img src="${v.th}" alt="">`:`<i></i>`}<span class="pp">▶</span><em>${esc(skillName(v.skill))}</em></button>`).join(""):`<span class="plnone">No videos</span>`}</div></div>`};
   return `${tabs}<div class="searchrow"><input class="search" id="search" placeholder="🔍  Search name" value="${esc(S.q)}" data-keep autocomplete="off"></div>${chips}
     <div class="pllist">${vis.length?vis.map(row).join(""):`<div class="empty">${inTab.length?"No one matches.":"No athletes in this age group."}</div>`}</div>
@@ -3967,6 +3967,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="sortSel"){S.sort=t.value;render();return}
+  if(t.dataset&&t.dataset.plnote){const a=find(t.dataset.plnote),v=t.value.trim();if(a&&v!==((a.place||{}).notes||"")){B.setField(a.id,["place","notes"],v||null).then(()=>toast("Note saved ✓")).catch(err=>toast("Couldn't save: "+err.message))}return}
   if(t.dataset&&t.dataset.plsel){const a=find(t.dataset.id),d=t.dataset.plsel;if(a){B.setField(a.id,["place",d],t.value||null).then(()=>toast(t.value?`${a.first||"Athlete"}: ${(d==="cheer"?PL_CHEER:PL_DANCE).find(x=>x[0]===t.value)[1]} ✓`:"Cleared")).catch(err=>toast("Couldn't save: "+err.message))}return}
   if(t.id==="undoAll"){document.querySelectorAll(".undock").forEach(x=>x.checked=t.checked);return}
   if(t.id==="cleanAll"){document.querySelectorAll(".cleanck:not(:disabled)").forEach(x=>x.checked=t.checked);return}
@@ -3984,6 +3985,7 @@ document.addEventListener("change",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.addteam!=null){const o=e.target.parentElement.querySelector(".tlso");if(o){e.preventDefault();o.click()}return}
   if(e.key==="Escape"&&e.target.dataset&&e.target.dataset.addteam!=null){e.target.value="";const b=e.target.parentElement.querySelector(".tlsug");b.hidden=true;return}});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&S.view==="login"&&e.target.tagName==="INPUT")actions.login()});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.plnote){e.preventDefault();e.target.blur()}});
 
 /* ============================ INSTALLABLE APP ============================ */
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();S.installEvt=e;if(S.view==="home")render()});
