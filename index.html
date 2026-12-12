@@ -133,6 +133,26 @@ button{background:none;border:0;cursor:pointer}
 .mvrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}.mvrow:last-child{border-bottom:0}
 .mvrow span{flex:1;min-width:0}.mvrow b{display:block;font-size:14px}.mvrow small{color:var(--mut);font-size:11.5px}.mvrow i{font-style:normal;font-weight:800;color:var(--pink);font-size:12px}
 .mvchk{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;margin:0 0 8px}
+.tvsw{display:flex;gap:6px;margin:0 18px 12px;padding:4px;background:var(--white);border:1px solid var(--line);border-radius:14px}
+.tvsw button{flex:1;padding:10px;border:0;border-radius:10px;background:none;font-weight:900;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.tvsw button.on{background:var(--ink,#111);color:#fff}
+.pltabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 18px 10px}
+.pltabs button{padding:12px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--white);font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-weight:900;font-size:13px;line-height:1.1}
+.pltabs button small{display:block;font-family:inherit;font-stretch:100%;font-weight:700;font-size:11px;color:var(--mut);margin-top:3px}
+.pltabs button.on{background:var(--pink);border-color:var(--pink);color:#fff}.pltabs button.on small{color:#fff}
+.pllist{margin:4px 14px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.plrow{min-width:0}
+.plrow{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:10px 12px}.plrow.done{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.plhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.plwho{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;flex:1 1 220px;min-width:0}.plwho b{display:block;font-size:15px}.plwho small{color:var(--mut);font-size:12px}
+.plsels{display:flex;gap:8px;flex-wrap:wrap}
+.plsel{display:flex;flex-direction:column;gap:2px;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.plsel select{min-width:150px;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);font-size:14px;font-weight:700;background:#fff}
+.plsel.cheer.set select{border-color:var(--pink);background:#fde4f1}.plsel.dance.set select{border-color:#3a3a3a;background:#ececec}
+.plcar{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px;scroll-snap-type:x mandatory}
+.plv{all:unset;cursor:pointer;flex:none;width:120px;height:86px;border-radius:12px;position:relative;overflow:hidden;background:linear-gradient(135deg,#f4c0d9,#c6c6d6);scroll-snap-align:start}
+.plv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.plv .pp{all:unset;position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:15px;display:grid;place-items:center}
+.plv em{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plnone{font-size:12px;color:var(--mut);padding:6px 0}
+@media(max-width:560px){.pltabs{grid-template-columns:repeat(2,1fr)}.plsel select{min-width:130px}}
 .dgsize{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0}.dgsize span{font-size:12px;font-weight:800;color:var(--mut);margin-right:4px}
 .dgg{padding:7px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);background:var(--bg,#f4f1f3)}.dgd .sav{width:46px;height:46px;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.dgd .sav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .chgh{display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px}
@@ -1116,7 +1136,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v76";
+const APP_VERSION="v77";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1443,6 +1463,29 @@ function attOf(a,day){const same=t=>{if(!t)return false;const d=new Date(typeof 
   vids.forEach(v=>{const c=skillCat(v.skill)||"";sess.add(/^dance/i.test(c)?"Dance":"Cheer")});
   const td=a.tryDone&&a.tryDone.v&&same(a.tryDone.at);
   return {here:!!(ck.length||vids.length||res.length||td),ck,vids:vids.length,res:res.length,sess:[...sess]}}
+/* ---------- Placements (after tryouts) ---------- */
+const PL_CHEER=[["cheerstars","Cheerstars"],["novice","Novice"],["elite1","Elite Level 1"],["level2","Level 2+"]];
+const PL_DANCE=[["stars","Stars / Novice"],["intermediate","Intermediate"],["premier","Premier"]];
+const PL_DIVS=[["tiny","Tiny"],["mini","Mini"],["youth","Youth"],["jso","Junior / Senior / Open"]];
+function plDiv(a){const g=aAge(a);if(g==null)return "jso";return g<=6?"tiny":g<=9?"mini":g<=12?"youth":"jso"}
+function plDisc(a){const t=bookType(a)||"";const ds=new Set(sessOf(a).map(x=>x.d));const v=(a.videos||[]).map(v=>/^dance/i.test(skillCat(v.skill)||"")?"dance":"cheer");v.forEach(x=>ds.add(x));
+  if(/cheer/i.test(t))ds.add("cheer");if(/dance/i.test(t))ds.add("dance");if(!ds.size)ds.add("cheer");return ds}
+function plPool(){return allAth().filter(a=>!a.px&&(bookSess(a).length||(a.videos||[]).length&&!isCur(a)))}
+function plDone(a){const d=plDisc(a),p=a.place||{};return (!d.has("cheer")||p.cheer)&&(!d.has("dance")||p.dance)}
+function plBody(){const pool=plPool(),tab=S.pltab||"tiny",f=S.plf||"all",q=(S.q||"").toLowerCase().trim();
+  const inTab=pool.filter(a=>plDiv(a)===tab);
+  const vis=inTab.filter(a=>f==="todo"?!plDone(a):f==="done"?plDone(a):true).filter(a=>!q||fullName(a).toLowerCase().includes(q))
+    .sort((a,b)=>(aAge(a)||0)-(aAge(b)||0)||fullName(a).localeCompare(fullName(b)));
+  const tabs=`<div class="pltabs">${PL_DIVS.map(([k,n])=>{const l=pool.filter(a=>plDiv(a)===k);return `<button class="${tab===k?"on":""}" data-act="plTab" data-v="${k}">${esc(n)}<small>${l.filter(plDone).length}/${l.length}</small></button>`}).join("")}</div>`;
+  const chips=`<div class="chips">${[["all","All"],["todo","Not placed yet"],["done","Placed"]].map(([v,t])=>`<button class="chip ${f===v?"on":""}" data-act="plF" data-v="${v}">${t} <b>${v==="all"?inTab.length:v==="todo"?inTab.filter(a=>!plDone(a)).length:inTab.filter(plDone).length}</b></button>`).join("")}</div>`;
+  const sel=(a,d,opts)=>{const v=((a.place||{})[d])||"";return `<label class="plsel ${v?"set":""} ${d}"><span>${d==="cheer"?"Cheer":"Dance"}</span><select data-plsel="${d}" data-id="${a.id}"><option value="">Choose…</option>${opts.map(([k,n])=>`<option value="${k}" ${v===k?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`};
+  const row=a=>{const d=plDisc(a),vids=(a.videos||[]).filter(v=>!isPhoto(v)).slice().sort((x,y)=>(x.at||0)-(y.at||0));
+    return `<div class="plrow ${plDone(a)?"done":""}"><div class="plhead"><button class="plwho" data-act="open" data-id="${a.id}">${thumb(a,46)}<span><b>${esc(fullName(a))}</b><small>${isCur(a)?esc(curCode(a))+" · Current":pad3(a.num)}${aAge(a)!=null?" · "+aAge(a)+" yrs":""} · ${[...d].map(x=>x==="cheer"?"Cheer":"Dance").join(" + ")}${expShort(a)?" · "+esc(expShort(a)):""}</small></span></button>
+      <div class="plsels">${d.has("cheer")?sel(a,"cheer",PL_CHEER):""}${d.has("dance")?sel(a,"dance",PL_DANCE):""}</div></div>
+      <div class="plcar">${vids.length?vids.map(v=>`<button class="plv" data-act="plPlay" data-id="${a.id}" data-at="${v.at}">${v.th?`<img src="${v.th}" alt="">`:`<i></i>`}<span class="pp">▶</span><em>${esc(skillName(v.skill))}</em></button>`).join(""):`<span class="plnone">No videos</span>`}</div></div>`};
+  return `${tabs}<div class="searchrow"><input class="search" id="search" placeholder="🔍  Search name" value="${esc(S.q)}" data-keep autocomplete="off"></div>${chips}
+    <div class="pllist">${vis.length?vis.map(row).join(""):`<div class="empty">${inTab.length?"No one matches.":"No athletes in this age group."}</div>`}</div>
+    <p class="help" style="text-align:center;margin:10px 24px 30px">Grouped by age in ${ageYear()}. Pick a level from the drop-down next to each name. It saves straight away. Swipe the videos sideways and tap one to watch it.</p>`}
 function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel&&!a.dayNote)return "";
   return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}${a.dayNote?`<div><span>Parent note:</span> ${esc(a.dayNote)}</div>`:""}${a.commitment?`<div><span>Commitment:</span> ${esc(a.commitment)}</div>`:""}${a.age27&&!a.dob?`<div><span>Age in 2027:</span> ${esc(String(a.age27))} (no DOB yet)</div>`:""}</div>`}
 function curTile(a){const st=curStatus(a);
@@ -1724,7 +1767,8 @@ function vHome(){
     <span class="topbtns">${isAdmin()?`<button class="hubbtn" data-act="go" data-v="hub">★ <span class="hl">Directors </span>hub${hubCount()?`<i>${hubCount()}</i>`:""}</button>`:""}<button class="icon" data-act="go" data-v="settings" aria-label="Settings">⚙️</button></span></div>
   ${modeSwitch()}
   ${tourBanner()}
-  ${practiceCard()}
+  <div class="tvsw"><button class="${S.tv!=="sess"?"on":""}" data-act="tv" data-v="place">Placements</button><button class="${S.tv==="sess"?"on":""}" data-act="tv" data-v="sess">Sessions</button></div>
+  ${S.tv!=="sess"?plBody():`${practiceCard()}
   ${installBanner()}
   ${DEMO?`<div class="demo">Demo mode: data stays on this device only. Add your Firebase details to go live.</div>`:""}
   <div class="searchrow"><input class="search" id="search" placeholder="🔍  Name, parent, tryout # or team" value="${esc(S.q)}" data-keep autocomplete="off">
@@ -1737,7 +1781,7 @@ function vHome(){
     `<div class="empty">${all.length?"<b>No matches</b>Try a different filter or search.":"<b>No athletes yet</b>Tap + to add your first tryout athlete."}</div>`}`}
   ${S.compareMode?`<div class="bottombar"><button class="btn ghost" data-act="toggleCompare">Cancel</button>
      <button class="btn" data-act="go" data-v="compare" ${S.compareSel.length<2?"disabled":""}>Compare ${S.compareSel.length||""}</button></div>`
-   :`<button class="fab" data-act="add" aria-label="Add athlete">+</button>`}`;
+   :`<button class="fab" data-act="add" aria-label="Add athlete">+</button>`}`}`;
 }
 function tile(a){
   const st=statusOf(a),sel=S.compareSel.includes(a.id);
@@ -3520,6 +3564,10 @@ const actions={
   div(el){S.div=el.dataset.v;render()},
   tdGo(el){S.sess="all";S.tdf=el.dataset.v==="done"?"done":"all";S.div="All";S.status="All";S.q="";render();window.scrollTo(0,0)},
   tdf(el){S.tdf=el.dataset.v;render()},
+  tv(el){S.tv=el.dataset.v;render()},
+  plTab(el){S.pltab=el.dataset.v;render()},
+  plF(el){S.plf=el.dataset.v;render()},
+  plPlay(el){S.id=el.dataset.id;actions.playVid(el)},
   attExport(){const day=new Date(),rows=[];
     allAth().filter(a=>!a.px).forEach(a=>{const t=attOf(a,day);if(!t.here)return;
       rows.push([fullName(a),a.first||"",a.last||"",curCode(a),isCur(a)?"":pad3(a.num).replace("#",""),isCur(a)?"Current":"Tryout",aAge(a)!=null?aAge(a):"",bookType(a)||"",bookSess(a).join("; "),t.sess.join("; "),t.ck.length?"Yes":"No",t.vids,t.res,tryDone(a)?"Yes":"No",a.parentName||"",a.parentPhone||"",a.parentEmail||""])});
@@ -3887,6 +3935,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="sortSel"){S.sort=t.value;render();return}
+  if(t.dataset&&t.dataset.plsel){const a=find(t.dataset.id),d=t.dataset.plsel;if(a){B.setField(a.id,["place",d],t.value||null).then(()=>toast(t.value?`${a.first||"Athlete"}: ${(d==="cheer"?PL_CHEER:PL_DANCE).find(x=>x[0]===t.value)[1]} ✓`:"Cleared")).catch(err=>toast("Couldn't save: "+err.message))}return}
   if(t.id==="undoAll"){document.querySelectorAll(".undock").forEach(x=>x.checked=t.checked);return}
   if(t.id==="cleanAll"){document.querySelectorAll(".cleanck:not(:disabled)").forEach(x=>x.checked=t.checked);return}
   if(t.id==="boardEmpty"){S.boardEmpty=t.checked;render();return}
