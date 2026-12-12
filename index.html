@@ -387,6 +387,18 @@ button{background:none;border:0;cursor:pointer}
 .pcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pcard{border:2px solid #222;border-radius:10px;padding:10px 6px;text-align:center;background:#fff;break-inside:avoid}
 .pcard b{display:block;font-family:var(--num);font-weight:400;font-size:56px;line-height:1}.pcard span{font-size:12px;font-weight:700}
+.psbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 18px}.psbar span{font-size:12px;color:var(--mut)}
+.psdoc{margin:0 auto;max-width:800px}
+.pspage{background:#fff;margin:0 12px 18px;padding:14px 16px;border-radius:12px;border:1px solid var(--line)}
+.pspage header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--pink);padding-bottom:6px;margin-bottom:8px}
+.pspage h1{margin:0;font-family:var(--disp);font-stretch:125%;text-transform:uppercase;font-size:20px;font-weight:900}.pspage header span{font-size:12px;color:#666}
+.psrow{display:grid;grid-template-columns:96px 190px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid #ddd;min-height:128px;break-inside:avoid}
+.psph{width:96px;height:120px;border-radius:10px;overflow:hidden;background:#eee;display:grid;place-items:center}.psph img{width:100%;height:100%;object-fit:cover}.psph span{font-weight:900;font-size:24px;color:#999}
+.psinfo b{display:block;font-size:16px;line-height:1.15}.pscode{font-weight:800;color:var(--pink);font-size:13px;margin:2px 0 6px}
+.psinfo dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:12px}.psinfo dt{color:#888;font-weight:700}.psinfo dd{margin:0}
+.psnotes{border:1.5px solid #bbb;border-radius:10px;padding:4px 8px;background:repeating-linear-gradient(#fff 0 23px,#e4e4e4 23px 24px);background-position:0 18px}.psnotes small{font-size:10px;color:#999;font-weight:800;text-transform:uppercase}
+@media print{@page{size:A4 portrait;margin:10mm}.psdoc{max-width:none}.pspage{border:0;border-radius:0;margin:0;padding:0;break-after:page;page-break-after:always}.pspage:last-child{break-after:auto}
+  .psrow{min-height:41mm;grid-template-columns:28mm 52mm 1fr}.psph{width:28mm;height:35mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media print{body{background:#fff!important}body::before{display:none}.noprint,.fab,#toast{display:none!important}#app{max-width:none;padding:0}.printarea{padding:0}.ptable{font-size:10.5pt}.pcards{grid-template-columns:repeat(4,1fr)}}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
 .btn.okbtn{background:var(--ok)}.btn.nobtn{background:var(--badbg);color:var(--bad)}
@@ -1100,7 +1112,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v72";
+const APP_VERSION="v73";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1303,7 +1315,7 @@ function topLvl(a,stn){const L=LADDER[stn],cat=ldCat(stn);let spot=null;
 function jumpAvg(a){const cat=ldCat("jumps"),v=LADDER.jumps.levels[0][1].map(n=>techOf(a,cat+"|"+n)).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
 function sessMembers(x,g){return x.list.filter(a=>g===undefined||pgOf(a,x)===g).slice().sort((p,q)=>(isCur(p)-isCur(q))||((p.num||999)-(q.num||999))||(p.first||"").localeCompare(q.first||""))}
 function sessDetail(x){const m=S.smode||"",all=sessMembers(x),nck=all.filter(a=>ckOf(a,x)).length;
-  const bar=`<div class="sbar"><button class="${m==="checkin"?"on":""}" data-act="smode" data-v="checkin">✓ Check-in ${nck}/${all.length}</button><button class="${m==="groups"?"on":""}" data-act="smode" data-v="groups">Edit groups</button><button class="${m==="summary"?"on":""}" data-act="smode" data-v="summary">Summary</button></div><button class="starttry" data-act="${x.d==="dance"?"dgOpen":"tsOpen"}" data-v="${esc(x.key)}">▶ Start tryout</button>`;
+  const bar=`<div class="sbar"><button class="${m==="checkin"?"on":""}" data-act="smode" data-v="checkin">✓ Check-in ${nck}/${all.length}</button><button class="${m==="groups"?"on":""}" data-act="smode" data-v="groups">Edit groups</button><button class="${m==="summary"?"on":""}" data-act="smode" data-v="summary">Summary</button><button data-act="psOpen" data-v="${esc(x.key)}">🖨 Notes sheets</button></div><button class="starttry" data-act="${x.d==="dance"?"dgOpen":"tsOpen"}" data-v="${esc(x.key)}">▶ Start tryout</button>`;
   const help=m==="checkin"?`<div class="smhelp">Tap each athlete as they arrive. Stations only show checked-in athletes once anyone is checked in. Tap <b>✓ Check-in</b> again when done.</div>`
     :m==="groups"?`<div class="smhelp">Tap an athlete to move them: ${PG.map(g=>esc(pgLabel(x,g))).join(" → ")} → no group. Tap <b>Edit groups</b> again when done.</div>`:"";
   if(m==="summary")return bar+sessSummary(x);
@@ -1393,6 +1405,14 @@ function tsHtml(){const p=S.tsPick,x=allSessions().find(z=>z.key===p.sess);if(!x
   return `<div class="stpick"><h3 style="margin:0 0 4px">${esc(LADDER[p.stn].name)}</h3><div class="sub">${esc(x.label)} · pick a group</div><h4>Which group?</h4>
     <div class="dgcats">${PG.map(g=>{const n=sessMembers(x,g).length;return `<button class="dgcat" data-act="tsPk" data-k="g" data-v="${g}" ${n?"":"disabled"}>Group ${g}<small>${n} athlete${n===1?"":"s"}${LADDER[p.stn].jumps||p.stn==="beginner"?"":" · starts "+esc(ldLvl(pgStart(x,g)))}</small></button>`}).join("")}</div>
     <button class="linkbtn" data-act="tsPk" data-k="stn" data-v="">‹ Back</button></div>`}
+function vPrintSheet(){const x=allSessions().find(z=>z.key===S.ps);if(!x)return vHome();
+  const row=a=>`<div class="psrow"><div class="psph">${a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer">`:`<span>${esc(initials(a))}</span>`}</div>
+    <div class="psinfo"><b>${esc(fullName(a))}</b><div class="pscode">${esc(curCode(a)||"")}${!isCur(a)&&a.num?` · #${pad3(a.num).replace("#","")}`:""}${isCur(a)?" · Current":""}</div>
+    <dl><dt>Age</dt><dd>${aAge(a)!=null?aAge(a):"–"}</dd><dt>Experience</dt><dd>${esc(expShort(a)||"–")}</dd><dt>Gym</dt><dd>${esc(a.prevGym||"–")}</dd></dl></div>
+    <div class="psnotes"><small>Notes</small></div></div>`;
+  const pages=[...PG,""].map(g=>{const l=sessMembers(x,g);if(!l.length)return "";const chunks=[];for(let i=0;i<l.length;i+=6)chunks.push(l.slice(i,i+6));
+    return chunks.map((c,ci)=>`<section class="pspage"><header><h1>${esc(x.label)} · ${esc(pgLabel(x,g))}</h1><span>${x.time?esc(x.time)+" · ":""}${l.length} athlete${l.length===1?"":"s"}${chunks.length>1?` · page ${ci+1} of ${chunks.length}`:""}</span></header>${c.map(row).join("")}</section>`).join("")}).join("");
+  return `<div class="psbar noprint"><button class="btn ghost" data-act="psBack">‹ Back</button><button class="btn" data-act="psPrint">🖨 Print</button><span>One page per group, up to 6 athletes a page. Print in portrait.</span></div><div class="psdoc">${pages||`<div class="empty">No athletes in this session.</div>`}</div>`}
 function bookInfo(a){const ss=sessOf(a);if(!ss.length&&!a.expLevel&&!a.dayNote)return "";
   return `<div class="bookinfo">${ss.length?`<div><span>Session${ss.length>1?"s":""}:</span> <b>${esc(bookType(a))}</b> · ${ss.sort((x,y)=>x.min-y.min).map(x=>esc(x.label+(x.time?" "+x.time:""))+(pgOf(a,x)?` <b>(${esc(pgLabel(x,pgOf(a,x)))})</b>`:"")).join(" + ")}</div>`:""}${a.expLevel?`<div><span>Experience level:</span> <b>${esc(a.expLevel)}</b></div>`:""}${a.dayNote?`<div><span>Parent note:</span> ${esc(a.dayNote)}</div>`:""}${a.commitment?`<div><span>Commitment:</span> ${esc(a.commitment)}</div>`:""}${a.age27&&!a.dob?`<div><span>Age in 2027:</span> ${esc(String(a.age27))} (no DOB yet)</div>`:""}</div>`}
 function curTile(a){const st=curStatus(a);
@@ -3184,6 +3204,7 @@ function render(){
     case "print":html=vPrint();break;
     case "station":html=vStation();break;
     case "dgroup":html=vDGroup();break;
+    case "printsheet":html=vPrintSheet();break;
     default:html=vHome();
   }
   const y=window.scrollY;
@@ -3469,6 +3490,9 @@ const actions={
   div(el){S.div=el.dataset.v;render()},
   tdGo(el){S.sess="all";S.tdf=el.dataset.v==="done"?"done":"all";S.div="All";S.status="All";S.q="";render();window.scrollTo(0,0)},
   tdf(el){S.tdf=el.dataset.v;render()},
+  psOpen(el){S.ps=el.dataset.v;S.psFrom=S.sess;go("printsheet")},
+  psBack(){go("home",{sess:S.psFrom||S.ps})},
+  psPrint(){window.print()},
   pxGo(el){const d=el.dataset.v;S.px=pxMake(d);const x=allSessions().find(z=>z.list.some(a=>a.px)&&z.d===d);if(!x)return;
     if(d==="dance"){S.st={};S.dg={sess:x.key,order:[],cat:null,si:0,i:0,done:{},fin:{},rec:false,segs:[],size:4};go("dgroup")}
     else{S.tsPick={sess:x.key,stn:""};openModal(tsHtml())}},
