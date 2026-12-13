@@ -1141,7 +1141,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v80";
+const APP_VERSION="v81";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2238,9 +2238,9 @@ function crow(a){const st=curStatus(a);
 function vCurProfile(a){
   const st=curStatus(a),ts=teamSummary(a);
   if(S.tab==="teams")S.tab="cteams";
-  const tabs=[["cassess","Assessment"],["creport","Coach report"],["cteams","Team selection"]];
+  const tabs=[["cassess","Cheer"],["cdance","Dance"],["creport","Coach report"],["cteams","Team selection"]];
   if(!tabs.some(t=>t[0]===S.tab))S.tab="cassess";
-  const body=S.tab==="creport"?tCurReport(a):S.tab==="cteams"?tTeams(a,true):tCurAssess(a);
+  const body=S.tab==="cdance"?tDance(a):S.tab==="creport"?tCurReport(a):S.tab==="cteams"?tTeams(a,true):tCurAssess(a);
   const r=(l,v)=>`<div class="kv"><span>${l}</span><b>${v?esc(v):"–"}</b></div>`;
   const nr=reportsOf(a).length;
   return `
