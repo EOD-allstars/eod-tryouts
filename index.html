@@ -1141,7 +1141,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v81";
+const APP_VERSION="v85";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1246,8 +1246,16 @@ const BEG_CAT="Beginner",BEG_ITEMS=["Forward roll","Backward roll","Handstand","
 // Beginner sits above every other skill group. Its five skills are taken out of Standing/Running so they aren't listed twice.
 const BEG_OLD={"Forward roll":/standing/i,"Backward roll":/standing/i,"Handstand":/standing/i,"Bridge":/standing/i,"Cartwheel":/running/i};
 function cats(){const raw=(S.settings.skills||[]).map(c=>({cat:c.cat,items:(c.items||[]).map(normItem).filter(i=>i.name).map(i=>({...i,key:c.cat+"|"+i.name}))}));
-  if(raw.some(c=>c.cat===BEG_CAT))return raw;
+  return raw;
   return [{cat:BEG_CAT,items:BEG_ITEMS.map(n=>({name:n,level:null,key:BEG_CAT+"|"+n}))},...raw.map(c=>({...c,items:c.items.filter(i=>!(BEG_OLD[i.name]&&BEG_OLD[i.name].test(c.cat)))}))]}
+/* Beginner skills went back into Novice (v84): old "Beginner|X" keys map to their standing/running key */
+function begNew(k){const i=String(k).indexOf("|");if(i<0)return null;const c=k.slice(0,i),n=k.slice(i+1);return BEG_OLD[n]&&BEG_OLD[n].test(c)?BEG_CAT+"|"+n:null}
+function begFix(){if(S.begFixDone||!isAdmin()||!S.ready||S.px)return;S.begFixDone=true;
+  const mk=x=>String(x).startsWith(BEG_CAT+"|")?begOld(x):null;
+  const remap=o=>{if(!o||typeof o!=="object")return null;let ch=false;const r={};for(const [k,v] of Object.entries(o)){const nk=mk(k);if(nk){ch=true;if(!(nk in o)||o[nk]==null||o[nk]===false)r[nk]=v}else if(!(k in r))r[k]=v}return ch?r:null};
+  allAth().filter(a=>!a.px).forEach(a=>{const up={};["ticks","tech","stars","ladder","skills"].forEach(f=>{const r=remap(a[f]);if(r)up[f]=r});
+    if((a.videos||[]).some(v=>mk(v.skill)))up.videos=a.videos.map(v=>mk(v.skill)?{...v,skill:mk(v.skill)}:v);
+    if(Object.keys(up).length)B.updateAthlete(a.id,up).catch(()=>{})})}
 function begOld(k){if(!k.startsWith(BEG_CAT+"|"))return null;const n=k.slice(BEG_CAT.length+1),re=BEG_OLD[n];if(!re)return null;const c=(S.settings.skills||[]).find(c=>re.test(c.cat));return c?c.cat+"|"+n:null}
 function skillList(){const out=[];cats().forEach(c=>c.items.forEach(i=>out.push({cat:c.cat,name:i.name,level:i.level,key:i.key})));return out}
 function levelList(){const l=[...new Set(skillList().map(i=>i.level).filter(Boolean))].sort((a,b)=>a-b);return l.length?l:[1,2,3,4,5,6]}
@@ -1266,6 +1274,13 @@ function isDirector(){return DIRECTORS.some(d=>d.email===myEmail())}
 function isAdmin(){return isDirector()||ADMINS.includes(myEmail())}
 function dirList(){const n=DIRECTORS.map(d=>d.name);return n.slice(0,-1).join(", ")+" or "+n[n.length-1]}
 function dirName(e){const d=DIRECTORS.find(x=>x.email===e);return d?d.name:e}
+function curDiscAuto(a){const tm=new Set();(a.curTeams||[]).forEach(t=>{const i=curTeamInfo(t.team);if(i)tm.add(i.d)});const bk=bookSess(a),vs=a.videos||[],tk=Object.keys(a.ticks||{});
+  const d=tm.has("dance")||bk.some(x=>/dance/i.test(x))||vs.some(v=>/^dance/i.test(skillCat(v.skill)||""))||tk.some(k=>/^dance/i.test(k));
+  const c=tm.has("cheer")||bk.some(x=>/cheer/i.test(x))||vs.some(v=>!/^dance/i.test(skillCat(v.skill)||""))||tk.some(k=>!/^dance/i.test(k))||hasLevels(a)||!d;
+  return c&&d?"both":d?"dance":"cheer"}
+function curDisc(a){if(["cheer","dance","both"].includes(a.curDisc))return a.curDisc;if(a.doesDance===true)return "both";if(a.doesDance===false)return "cheer";return curDiscAuto(a)}
+function curDance(a){return curDisc(a)!=="cheer"}
+function curCheer(a){return curDisc(a)!=="dance"}
 function discsOf(a){const s=new Set(a.tryoutType==="both"?["cheer","dance"]:a.tryoutType?[a.tryoutType]:[]);(a.curTeams||[]).forEach(t=>{const i=curTeamInfo(t.team);if(i)s.add(i.d)});return ["cheer","dance"].filter(x=>s.has(x))}
 function plc(a,d){return ((a.placement||{})[d])||{}}
 function apprList(p){return Object.keys(p.approvals||{}).filter(e=>DIRECTORS.some(d=>d.email===e))}
@@ -1328,17 +1343,20 @@ function pgStart(x,g){return pgYoung(x)?(g==="A"?1:0.5):({A:2,B:1,C:0.5})[g]||0.
 function ckOf(a,x){return !!(a.checkin||{})[pgKey(x)]}
 const LADDER={
   beginner:{name:"Beginner",cat:/^beginner$/i,def:"Beginner",levels:[[0.25,["Forward roll","Backward roll","Handstand","Bridge","Cartwheel"]]]},
-  standing:{name:"Standing tumbling",cat:/standing/i,def:"Standing Tumbling",levels:[[0.5,["Bridge kickover"]],[1,["BWO","FWO","BWO switch"]],[2,["Standing BHS","Multiple standing BHS","BWO BHS"]],[3,["Connections: jump to BHS"]],[4,["Standing tuck","Standing BHS through to tuck"]],[5,["Standing BHS through to layout","Jump to tuck"]]]},
-  running:{name:"Running tumbling",cat:/running/i,def:"Running Tumbling",levels:[[0.5,["RO"]],[1,["Cartwheel BWO","FWO cartwheel"]],[2,["RO BHS","Flyspring RO BHS"]],[3,["RO BHS back tuck","Front tuck (punch front)"]],[4,["RO BHS layout","Whip through to tuck"]],[5,["RO BHS full","Front tuck stepout through to full"]]]},
+  standing:{name:"Standing tumbling",cat:/standing/i,def:"Standing Tumbling",levels:[[0.5,["Forward roll","Backward roll","Handstand","Bridge","Bridge kickover"]],[1,["BWO","FWO","BWO switch"]],[2,["Standing BHS","Multiple standing BHS","BWO BHS"]],[3,["Connections: jump to BHS"]],[4,["Standing tuck","Standing BHS through to tuck"]],[5,["Standing BHS through to layout","Jump to tuck"]]]},
+  running:{name:"Running tumbling",cat:/running/i,def:"Running Tumbling",levels:[[0.5,["Cartwheel","RO"]],[1,["Cartwheel BWO","FWO cartwheel"]],[2,["RO BHS","Flyspring RO BHS"]],[3,["RO BHS back tuck","Front tuck (punch front)"]],[4,["RO BHS layout","Whip through to tuck"]],[5,["RO BHS full","Front tuck stepout through to full"]]]},
   jumps:{name:"Jumps",cat:/jump/i,def:"Jumps",jumps:true,levels:[[null,["Toe touch","Pike","Hurdler","Jump sequence x3"]]]}};
 function ldCat(stn){const L=LADDER[stn],c=cats().find(c=>L.cat.test(c.cat));return c?c.cat:L.def}
 function ldLvl(l){return l==null?"":l<0.5?"Beginner":l<1?"Novice":"Level "+l}
+function begKey(n){const re=BEG_OLD[n],c=re&&cats().find(c=>re.test(c.cat));return (c?c.cat:(re&&re.test("Running")?"Running Tumbling":"Standing Tumbling"))+"|"+n}
 function stSeq(stn,start){const L=LADDER[stn],cat=ldCat(stn);
+  if(stn==="beginner")return L.levels[0][1].map(n=>{const key=begKey(n);return {key,name:n,level:0.25,cat:key.split("|")[0],score:false}});
   return L.levels.filter(([l])=>l==null||stn==="beginner"||l>=start).flatMap(([l,names])=>names.map(n=>({key:cat+"|"+n,name:n,level:l,cat,score:!!L.jumps})))}
-function ldRes(a,k){return (a.ladder||{})[k]||null}
+function ldRes(a,k){const L=a.ladder||{};if(L[k])return L[k];const b=begNew(k);return b&&L[b]||null}
 const RES={landed:["Has it","r-landed"],spot:["With spot","r-spot"],notyet:["Not yet","r-notyet"],skip:["Skip","r-skip"],score:["","r-score"]};
 function resTxt(r){return !r?"":r.r==="score"?String(r.v):RES[r.r]?RES[r.r][0]:""}
-function topLvl(a,stn){const L=LADDER[stn],cat=ldCat(stn);let spot=null;
+function topLvl(a,stn){if(stn==="beginner"){const n=LADDER.beginner.levels[0][1].filter(n=>{const r=ldRes(a,begKey(n));return (r&&r.r==="landed")||tickOf(a,begKey(n))}).length;return n?{t:"Beginner",sp:false}:null}
+  const L=LADDER[stn],cat=ldCat(stn);let spot=null;
   for(const [l,names] of L.levels.slice().reverse()){for(const n of names){const k=cat+"|"+n,r=ldRes(a,k);if((r&&r.r==="landed")||tickOf(a,k))return {t:ldLvl(l),sp:false};if(r&&r.r==="spot"&&!spot)spot={t:ldLvl(l),sp:true}}}
   return spot}
 function jumpAvg(a){const cat=ldCat("jumps"),v=LADDER.jumps.levels[0][1].map(n=>techOf(a,cat+"|"+n)).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
@@ -2217,7 +2235,7 @@ function idFix(){const nk=a=>String(a.first||"").toLowerCase().replace(/[^a-z]/g
   const all=allAth(),ch=all.filter(a=>!isCur(a)&&ID_FIX[nk(a)]&&+a.cnum!==ID_FIX[nk(a)]);if(!ch.length)return false;
   const T=new Set(Object.values(ID_FIX));if(all.some(a=>!ID_FIX[nk(a)]&&T.has(+a.cnum)))return false;
   S.cnumFix=true;Promise.all(ch.map(a=>B.updateAthlete(a.id,{cnum:ID_FIX[nk(a)]}).catch(()=>{}))).finally(()=>setTimeout(()=>{S.cnumFix=false},15000));return true}
-function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;if(S.px)return;if(idFix())return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
+function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;if(S.px)return;begFix();if(idFix())return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
   // athlete codes must be unique: when two share a number, the first keeps it (current athletes first, then oldest) and the rest get new ones
   const by={};all.forEach(a=>{if(a.cnum)(by[a.cnum]=by[a.cnum]||[]).push(a)});
   const dups=Object.values(by).filter(l=>l.length>1).flatMap(l=>l.sort((x,y)=>isCur(y)-isCur(x)||(!!x.jfId-!!y.jfId)||((x.jfAt||0)-(y.jfAt||0))||String(x.id).localeCompare(String(y.id))).slice(1));
@@ -2238,9 +2256,9 @@ function crow(a){const st=curStatus(a);
 function vCurProfile(a){
   const st=curStatus(a),ts=teamSummary(a);
   if(S.tab==="teams")S.tab="cteams";
-  const tabs=[["cassess","Cheer"],["cdance","Dance"],["creport","Coach report"],["cteams","Team selection"]];
-  if(!tabs.some(t=>t[0]===S.tab))S.tab="cassess";
-  const body=S.tab==="cdance"?tDance(a):S.tab==="creport"?tCurReport(a):S.tab==="cteams"?tTeams(a,true):tCurAssess(a);
+  const tabs=[];if(curCheer(a))tabs.push(["cassess","Cheer"]);if(curDance(a))tabs.push(["cdance","Dance"]);
+  if(S.tab!=="cteams"&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+  const body=S.tab==="cdance"?tDance(a):S.tab==="cteams"?`<div class="teamback"><button class="linkbtn" data-act="tab" data-v="${curCheer(a)?"cassess":"cdance"}">‹ Back to skills</button></div>`+tTeams(a,true):tCurAssess(a);
   const r=(l,v)=>`<div class="kv"><span>${l}</span><b>${v?esc(v):"–"}</b></div>`;
   const nr=reportsOf(a).length;
   return `
@@ -2256,10 +2274,10 @@ function vCurProfile(a){
   <div class="profcols cur">
     <div class="pcol"><div class="pphoto sq ${grad(a)}">${a.cnum?`<span class="num">${curCode(a)}</span>`:""}${a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" data-i="${esc(initials(a))}" data-cls="ini" onerror="imgFail(this)">`:`<span class="ini">${esc(initials(a))}</span>`}
       <button class="pcam" data-act="photo" aria-label="Change photo">📷</button></div>
-      <button class="btn ghost cbtn" data-act="cContact">☎ Contact info</button></div>
+      <button class="btn ghost cbtn" data-act="cContact">☎ Contact info</button><button class="btn ghost cbtn" data-act="edit" style="margin-top:8px">✎ Edit profile details</button></div>
     <div class="ccard"><h4>Current</h4>${r(`Age in ${ageYear()}`,aAge(a)!=null?String(aAge(a)):"")}${r("Age groups",divLabel(a))}${r((a.curTeams||[]).length>1?"Teams":"Team",curTeamsTxt(a,", "))}${r("Position",posName(a))}${agesOut(a).length?`<div class="kv out"><span>Ages out</span><b>${esc(agesOut(a).join(", "))} → ${divFor(divAge(a.dob))}</b></div>`:""}${r("Tumbling",curLevelsTxt(a))}${r("Coach rating",nr?`${overallAvg(a).toFixed(1)} ★ (${nr})`:"")}</div>
   </div>
-  <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${t}</button>`).join("")}</div>
+  ${tabs.length>1&&S.tab!=="cteams"?`<div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${t}</button>`).join("")}</div>`:""}
   ${body}`;
 }
 function tCurReport(a){
@@ -2294,7 +2312,7 @@ function curContactHtml(a){
 function vCurForm(){
   const isEdit=S.view==="edit",a=isEdit?find(S.id):{};
   if(isEdit&&!a)return vCurHome();
-  if(!S.cf||S.cf.id!==(S.id||"new"))S.cf={id:S.id||"new",tier:a.tier||"",teams:clone(a.curTeams||[]),positions:(a.positions&&a.positions.length)?[...a.positions]:(a.pos==="flyer"?["Flyer"]:[])};
+  if(!S.cf||S.cf.id!==(S.id||"new"))S.cf={id:S.id||"new",tier:a.tier||"",teams:clone(a.curTeams||[]),positions:(a.positions&&a.positions.length)?[...a.positions]:(a.pos==="flyer"?["Flyer"]:[]),disc:S.id?curDisc(a):"cheer"};
   const d=S.cf,pp=S.pendingPhoto,dobNow=(document.getElementById("f-dob")||{}).value||a.dob||"";
   const prev=pp?`<img src="${pp.url}" alt="">`:(a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" data-i="${esc(initials(a))}" onerror="imgFail(this)">`:"📷");
   const f=(id,label,val,type="text",ph="")=>`<label for="f-${id}">${label}</label><input class="in" id="f-${id}" type="${type}" value="${esc(val||"")}" placeholder="${esc(ph)}" data-keep>`;
@@ -2310,6 +2328,7 @@ function vCurForm(){
       <button class="pp" data-act="formPhoto" data-v="roll"><i>🖼️</i>Camera roll</button></div>
     <div class="row"><div>${f("first","First name",a.first)}</div><div>${f("last","Last name",a.last)}</div></div>
     <div class="row"><div>${f("dob","Date of birth",a.dob,"date")}</div><div><label>Age groups (auto)</label><div class="auto" id="f-div">${dobNow?`${ageTxt(dobNow)} · ${esc(groupsMainAge(divAge(dobNow),["cheer"]).join(" / "))}`:"–"}</div></div></div>
+    <label>Cheer or dance <span style="font-weight:500">· picks which tabs show on their profile</span></label><div class="chips fchips">${[["cheer","Cheer only"],["both","Cheer + Dance"],["dance","Dance only"]].map(([v,t])=>`<button class="chip ${d.disc===v?"on":""}" data-act="cfDance" data-v="${v}">${d.disc===v?"✓ ":""}${t}</button>`).join("")}</div>
     <label>Current tier</label><div class="chips fchips">${CUR_TIERS.map(t=>`<button class="chip ${d.tier===t.id?"on":""}" data-act="cfTier" data-v="${t.id}">${esc(t.name)}</button>`).join("")}</div>
     <label>Current team(s) and level <span style="font-weight:500">· tap all that apply</span></label>
     ${order.map(t=>`<div class="ftier">${esc(t.name)}</div><div class="chips fchips">${curTierTeams(t.id).map(x=>{const on=d.teams.some(y=>y.team===x.name);return `<button class="chip ${on?"on":""}" data-act="cfTeam" data-v="${esc(x.name)}" data-sub="${esc(x.sub||"")}">${on?"✓ ":""}${esc(x.name)}${x.sub?` · ${esc(x.sub)}`:""}</button>`}).join("")}</div>`).join("")}
@@ -2344,8 +2363,8 @@ function impTeams(v){const known=[...CUR_CHEER,...CUR_DANCE].flatMap(t=>t.teams)
 const TECH_GUIDE=[[1,"Developing","d"],[3,"Some technical errors","s"],[5,"Excellent","e"]];
 function techLabel(v){return v==null?"":v<2?"Developing":v<4?"Some technical errors":"Excellent"}
 function techCls(v){return v==null?"":v<2?"d":v<4?"s":"e"}
-function tickOf(a,k){if(!!(a.ticks||{})[k]||(!isCur(a)&&(a.skills||{})[k]===2))return true;const o=begOld(k);if(o&&!(k in (a.ticks||{})))return !!(a.ticks||{})[o]||(!isCur(a)&&(a.skills||{})[o]===2);return false}
-function techOf(a,k){const t=(a.tech||{})[k];if(t!=null)return +t;const s=(a.stars||{})[k];if(s)return +s;const o=begOld(k);if(o){const t2=(a.tech||{})[o];if(t2!=null)return +t2;const s2=(a.stars||{})[o];return s2?+s2:null}return null}
+function tickOf(a,k){if(!!(a.ticks||{})[k]||(!isCur(a)&&(a.skills||{})[k]===2))return true;const b=begNew(k);if(b&&(a.ticks||{})[b])return true;const o=begOld(k);if(o&&!(k in (a.ticks||{})))return !!(a.ticks||{})[o]||(!isCur(a)&&(a.skills||{})[o]===2);return false}
+function techOf(a,k){const t=(a.tech||{})[k];if(t!=null)return +t;const s=(a.stars||{})[k];if(s)return +s;const b=begNew(k);if(b){const t3=(a.tech||{})[b];if(t3!=null)return +t3}const o=begOld(k);if(o){const t2=(a.tech||{})[o];if(t2!=null)return +t2;const s2=(a.stars||{})[o];return s2?+s2:null}return null}
 function itemLevel(k){const i=skillList().find(x=>x.key===k);return i?i.level:null}
 function levelPatch(a,k){if(!isCur(a))return null;const l=itemLevel(k),cur=curLevels(a);return l&&!cur.includes(l)?{levels:[...cur,l].sort((x,y)=>x-y)}:null}
 async function setTick(a,k,on){const lp=on?levelPatch(a,k):null;
@@ -3361,10 +3380,11 @@ const actions={
   cfTeam(el){const n=el.dataset.v,t=S.cf.teams,i=t.findIndex(x=>x.team===n);
     if(i>=0)t.splice(i,1);else{t.push({team:n,sub:el.dataset.sub||""});if(!S.cf.tier)S.cf.tier=tierOfTeam(n)}render()},
   cfTeamAdd(){const i=document.getElementById("f-otherTeam"),v=(i.value||"").trim();if(!v)return;if(!S.cf.teams.some(x=>x.team===v))S.cf.teams.push({team:v,sub:""});i.value="";render()},
+  cfDance(el){S.cf.disc=el.dataset.v;render()},
   cfPos(el){const v=el.dataset.v,p=S.cf.positions;S.cf.positions=p.includes(v)?p.filter(x=>x!==v):CUR_POS.filter(x=>p.includes(x)||x===v);render()},
   async saveCur(){
     const g=id=>(document.getElementById("f-"+id).value||"").trim();
-    const d={first:g("first"),last:g("last"),dob:g("dob"),parentName:g("parentName"),parentPhone:g("parentPhone"),parentEmail:g("parentEmail"),medical:g("medical"),tier:S.cf.tier||"",curTeams:S.cf.teams||[],positions:S.cf.positions||[],tryoutType:"cheer"};
+    const d={first:g("first"),last:g("last"),dob:g("dob"),parentName:g("parentName"),parentPhone:g("parentPhone"),parentEmail:g("parentEmail"),medical:g("medical"),tier:S.cf.tier||"",curTeams:S.cf.teams||[],positions:S.cf.positions||[],tryoutType:"cheer",curDisc:S.cf.disc||"cheer"};
     if(d.positions.length)d.pos=d.positions.includes("Flyer")?"flyer":"base";else if(S.view==="add")d.pos="";
     if(!d.first){toast("First name is needed");return}
     const btn=document.getElementById("saveBtn");if(btn){btn.disabled=true;btn.textContent="Saving…"}
