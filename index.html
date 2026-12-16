@@ -1143,7 +1143,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v89";
+const APP_VERSION="v90";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1492,7 +1492,7 @@ async function tf27Athlete(a){const pc=(a.placement||{}).cheer;if(!pc)return fal
   if(pc.team in TF27_MAP){const nn=TF27_MAP[pc.team];await B.updateAthlete(a.id,{placement:{...(a.placement||{}),cheer:nn?{...pc,team:nn}:{}}});return true}
   return false}
 async function fixMerge(srcId,dstId){
-  const SKIP=new Set(["id","cnum","num","pcode","first","last","dob","tryoutType","created","createdAt","createdBy","updatedAt","videos","photoURL","photoPath","px","curDisc","doesDance","tier","plSt","plDiv"]);
+  const SKIP=new Set(["id","cnum","num","pcode","revealId","first","last","dob","tryoutType","created","createdAt","createdBy","updatedAt","videos","photoURL","photoPath","px","curDisc","doesDance","tier","plSt","plDiv"]);
   let src=find(srcId),dst=find(dstId);
   for(const v of (src.videos||[]).slice()){await B.removeFromList(src.id,"videos",v);await B.addToList(dst.id,"videos",{...v,movedFrom:src.id,movedBy:coachName(),movedAt:Date.now()})}
   src=find(srcId);dst=find(dstId);const up={};
@@ -1502,6 +1502,7 @@ async function fixMerge(srcId,dstId){
     if(typeof v==="object"){const m={...v,...(d&&typeof d==="object"?Object.fromEntries(Object.entries(d).filter(([,x])=>x!=null&&x!==false)):{})};if(JSON.stringify(m)!==JSON.stringify(d||{}))up[k]=m;continue}
     if(d==null||d===""){up[k]=v;continue}
     if(typeof v==="string"&&/note|comment|medical/i.test(k)&&v.trim()&&!String(d).includes(v.trim()))up[k]=d+"\n"+v}
+  if(!isCur(src)&&isCur(dst)&&!dst.revealId)up.revealId=curCode(src);
   if(src.photoURL&&!dst.photoURL){up.photoURL=src.photoURL;if(src.photoPath)up.photoPath=src.photoPath;await B.updateAthlete(src.id,{photoPath:null})}
   if(Object.keys(up).length)await B.updateAthlete(dst.id,up);
   await B.deleteAthlete(find(srcId))}
@@ -2789,11 +2790,11 @@ const PR_ALIAS={"ld":"Lady Diamonds","babyboss":"Baby Boss Girls"};
 function prTeam(n){const k=String(n||"").toLowerCase().replace(/[^a-z0-9]/g,"");return PR_ALIAS[k]||n}
 function prAthletes(only){const l=(only==='try'?S.athletes:allAth()).filter(a=>a.first).slice().sort((a,b)=>(a.last||"").localeCompare(b.last||"")||(a.first||"").localeCompare(b.first||""));
   csvDownload(`pink-reveal-athletes-${new Date().toISOString().slice(0,10)}.csv`,["Athlete ID","First name","Last name","Parent name","Parent email","Parent phone","Athlete type"],
-    l.map(a=>[curCode(a),a.first||"",a.last||"",a.parentName||"",a.parentEmail||"",a.parentPhone||"",isCur(a)?"Current":"New"]));
+    l.map(a=>[a.revealId||curCode(a),a.first||"",a.last||"",a.parentName||"",a.parentEmail||"",a.parentPhone||"",isCur(a)?"Current":"New"]));
   toast(`${l.length} ${only==='try'?'new tryout ':''}athletes exported for the Pink Reveal ✦`)}
 function prTeams(){const rows=[],miss=[];let max=1;
   allAth().forEach(a=>{const t=[...plist(a,"cheer"),...plist(a,"dance")].filter(isFinal).map(p=>prTeam(p.team));const u=[...new Set(t)];
-    if(u.length){rows.push([curCode(a),a.first||"",a.last||"",...u]);max=Math.max(max,u.length)}else if(plist(a,"cheer").length||plist(a,"dance").length)miss.push(a)});
+    if(u.length){rows.push([a.revealId||curCode(a),a.first||"",a.last||"",...u]);max=Math.max(max,u.length)}else if(plist(a,"cheer").length||plist(a,"dance").length)miss.push(a)});
   rows.forEach(r=>{while(r.length<3+max)r.push("")});
   csvDownload(`pink-reveal-teams-${new Date().toISOString().slice(0,10)}.csv`,["Athlete ID","First name","Last name",...Array.from({length:max},(_,i)=>"Team "+(i+1))],rows);
   toast(`${rows.length} athletes with final teams exported${miss.length?`. ${miss.length} have suggestions that aren't fully approved yet, so they're left out`:""} ✦`)}
