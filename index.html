@@ -711,6 +711,7 @@ input[type=date].in{min-height:46px;min-width:0;-webkit-appearance:none;appearan
 .rep textarea.in{margin:8px 0 0;min-height:64px;background:var(--bg)}
 .rep .cm{font-size:13px;background:var(--bg);border-radius:10px;padding:9px 10px;margin-top:6px;line-height:1.4;white-space:pre-wrap}
 .curtag{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;background:var(--pinkpale);color:var(--pink2);border-radius:6px;padding:2px 6px;vertical-align:middle;margin-left:4px}
+.curtag.nw{background:#e7f6ec;color:#1f7a45}
 .fchips{padding:0!important;flex-wrap:wrap;margin-bottom:12px}
 .fchips .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .ftier{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--pink2);margin:4px 2px 6px}
@@ -1142,7 +1143,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v87";
+const APP_VERSION="v88";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2879,12 +2880,18 @@ async function addSuggestion(a,d,tierId,name){const list=plist(a,d),k=tkey(name)
     else{const {key,...rec}=ne;await B.setField(a.id,["placement",d,"teams",k],rec);if(extra["done.teams"])await B.setField(a.id,["done","teams"],extra["done.teams"])}
     toast(`Suggested ${name} for ${a.first||"athlete"}`)}catch(e){toast("Couldn't save: "+e.message)}}
 function sugChips(a,d="cheer"){const l=plist(a,d);return l.length?`<span class="sgc">${l.map(e=>`<i class="${isFinal(e)?"ok":""}">${isFinal(e)?"✓ ":""}${esc(e.team)}</i>`).join("")}</span>`:""}
+function unplacedList(d){return allAth().filter(a=>!a.px&&discsOf(a).includes(d)&&(isCur(a)?plSt(a)!=="off":plSt(a)==="place")&&!plist(a,d).length)}
+function boardUnplaced(){const d=bDisc(),l=unplacedList(d).filter(bMatch).sort((x,y)=>(aAge(x)??99)-(aAge(y)??99)||fullName(x).localeCompare(fullName(y)));
+  if(!l.length)return `<div class="empty"><b>${S.bq?"No matches":"Everyone's placed 🎉"}</b>${S.bq?"Try a different name.":`Every ${d} athlete has at least one 2027 team.`}</div>`;
+  return `<p class="help" style="margin:4px 4px 10px">${d==="cheer"?"Cheer":"Dance"} athletes with no 2027 ${d} team yet. New athletes only show once they've tried out.${isDirector()?" Use Suggest to put them on a team.":""}</p>`+
+    PL_DIVS.map(([k,n])=>{const g=l.filter(a=>plDiv(a)===k);if(!g.length)return "";
+      return `<div class="btier">${esc(n)} (${g.length})</div><div class="bunsug">${g.map(a=>`<div class="browx"><button class="brow" data-act="openTeams" data-id="${a.id}">${thumb(a,30)}<span class="bn"><b>${esc(fullName(a))}${isCur(a)?'<span class="curtag">Current</span>':'<span class="curtag nw">New</span>'}</b><small>${esc(aCode(a))}${aAge(a)!=null?" · Age "+aAge(a):""}${isCur(a)&&(a.curTeams||[]).length?" · "+esc(a.curTeams.map(t=>t.team).join(", ")):""}</small></span></button>${sugSelect(a,d)}</div>`).join("")}</div>`}).join("")}
 function bMatch(a){const q=(S.bq||"").trim().toLowerCase().replace(/^#/,"");return !q||(fullName(a)+" "+aCode(a)+" "+(a.num||"")).toLowerCase().includes(q)}
 function bDisc(){if(!S.bdisc){try{S.bdisc=localStorage.getItem("eodth_bdisc")||"cheer"}catch(e){S.bdisc="cheer"}}return S.bdisc==="dance"?"dance":"cheer"}
 function vBoard(){
   const tab=S.btab||"all",bd=bDisc();
-  const tabs=[["all","2027 placements"],["current","Current teams"],["new","New athletes"]];
-  const body=tab==="current"?boardCurrent():boardPlace(tab==="new"?S.athletes:allAth(),tab);
+  const tabs=[["all","2027 placements"],["unplaced",`Not placed yet <small>${unplacedList(bd).length}</small>`],["current","Current teams"],["new","New athletes"]];
+  const body=tab==="current"?boardCurrent():tab==="unplaced"?boardUnplaced():boardPlace(tab==="new"?S.athletes:allAth(),tab);
   return `<div class="top"><button class="icon" data-act="go" data-v="home">‹</button><div class="logo" style="font-size:16px">Teams <span>board</span></div><span style="width:38px"></span></div>
   <div class="boardwrap">
     <div class="bdisc" role="group" aria-label="Cheer or dance">${[["cheer","Cheer"],["dance","Dance"]].map(([k,t])=>`<button class="${bd===k?"on":""}" data-act="bDisc" data-v="${k}" aria-pressed="${bd===k}">${t}</button>`).join("")}</div>
