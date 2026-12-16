@@ -1143,7 +1143,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v88";
+const APP_VERSION="v89";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1283,7 +1283,7 @@ function curDiscAuto(a){const tm=new Set();(a.curTeams||[]).forEach(t=>{const i=
 function curDisc(a){if(["cheer","dance","both"].includes(a.curDisc))return a.curDisc;if(a.doesDance===true)return "both";if(a.doesDance===false)return "cheer";return curDiscAuto(a)}
 function curDance(a){return curDisc(a)!=="cheer"}
 function curCheer(a){return curDisc(a)!=="dance"}
-function discsOf(a){const s=new Set(a.tryoutType==="both"?["cheer","dance"]:a.tryoutType?[a.tryoutType]:[]);(a.curTeams||[]).forEach(t=>{const i=curTeamInfo(t.team);if(i)s.add(i.d)});return ["cheer","dance"].filter(x=>s.has(x))}
+function discsOf(a){const s=new Set(a.tryoutType==="both"?["cheer","dance"]:a.tryoutType?[a.tryoutType]:[]);if(!s.size&&!isCur(a)){(a.sessions||[]).forEach(x=>{if(/cheer/i.test(x))s.add("cheer");if(/dance/i.test(x))s.add("dance")});(a.videos||[]).forEach(v=>s.add(/^dance/i.test(skillCat(v.skill)||"")?"dance":"cheer"))}(a.curTeams||[]).forEach(t=>{const i=curTeamInfo(t.team);if(i)s.add(i.d)});return ["cheer","dance"].filter(x=>s.has(x))}
 function plc(a,d){return ((a.placement||{})[d])||{}}
 function apprList(p){return Object.keys(p.approvals||{}).filter(e=>DIRECTORS.some(d=>d.email===e))}
 function isFinal(p){return !!p.team&&apprList(p).length>=APPROVALS_NEEDED}
