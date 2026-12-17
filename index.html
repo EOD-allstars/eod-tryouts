@@ -165,6 +165,7 @@ button{background:none;border:0;cursor:pointer}
 .plhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .plwho{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;flex:1 1 220px;min-width:0}.plwho b{display:block;font-size:15px}.plwho small{color:var(--mut);font-size:12px}
 .plsels{display:grid;grid-template-columns:150px 150px 34px;gap:8px;align-items:end;margin-left:auto}
+.browx{flex-wrap:wrap}.bunote{flex:1 1 100%;margin:2px 0 4px 40px;width:calc(100% - 40px)!important;padding:6px 10px;font-size:13px}
 .plsel.none{display:block}.plnote{grid-column:1/3;padding:7px 10px;border-radius:10px;border:1.5px solid var(--line);font-size:13.5px;background:#fff;min-width:0;width:100%;box-sizing:border-box}.plnote:focus{outline:none;border-color:var(--pink)}.plsel select{width:100%;min-width:0!important}
 .plmenu{width:34px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:18px;font-weight:900;color:var(--mut);cursor:pointer}
 .tvsw small{font-weight:700;opacity:.7;margin-left:4px}
@@ -1173,7 +1174,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v94";
+const APP_VERSION="v95";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2972,7 +2973,7 @@ function boardUnplaced(){const d=bDisc(),l=unplacedList(d).filter(bMatch).sort((
   if(!l.length)return `<div class="empty"><b>${S.bq?"No matches":"Everyone's placed 🎉"}</b>${S.bq?"Try a different name.":`Every ${d} athlete has at least one 2027 team.`}</div>`+notRetHtml();
   return `<p class="help" style="margin:4px 4px 10px">${d==="cheer"?"Cheer":"Dance"} athletes with no 2027 ${d} team yet. New athletes only show once they've tried out.${isDirector()?" Use Suggest to put them on a team.":""}</p>`+
     PL_DIVS.map(([k,n])=>{const g=l.filter(a=>plDiv(a)===k);if(!g.length)return "";
-      return `<div class="btier">${esc(n)} (${g.length})</div><div class="bunsug">${g.map(a=>`<div class="browx"><button class="brow" data-act="openTeams" data-id="${a.id}">${thumb(a,30)}<span class="bn"><b>${esc(fullName(a))}${isCur(a)?'<span class="curtag">Current</span>':'<span class="curtag nw">New</span>'}</b><small>${esc(aCode(a))}${aAge(a)!=null?" · Age "+aAge(a):""}${isCur(a)&&(a.curTeams||[]).length?" · "+esc(a.curTeams.map(t=>t.team).join(", ")):""}</small></span></button>${sugSelect(a,d)}</div>`).join("")}</div>`}).join("")+notRetHtml()}
+      return `<div class="btier">${esc(n)} (${g.length})</div><div class="bunsug">${g.map(a=>`<div class="browx"><button class="brow" data-act="openTeams" data-id="${a.id}">${thumb(a,30)}<span class="bn"><b>${esc(fullName(a))}${isCur(a)?'<span class="curtag">Current</span>':'<span class="curtag nw">New</span>'}</b><small>${esc(aCode(a))}${aAge(a)!=null?" · Age "+aAge(a):""}${isCur(a)&&(a.curTeams||[]).length?" · "+esc(a.curTeams.map(t=>t.team).join(", ")):""}</small></span></button>${sugSelect(a,d)}<input class="plnote bunote" id="bun_${a.id}" data-keep data-plnote="${a.id}" placeholder="Notes…" value="${esc((a.place||{}).notes||"")}" maxlength="200" autocomplete="off"></div>`).join("")}</div>`}).join("")+notRetHtml()}
 function bMatch(a){const q=(S.bq||"").trim().toLowerCase().replace(/^#/,"");return !q||(fullName(a)+" "+aCode(a)+" "+(a.num||"")).toLowerCase().includes(q)}
 function bDisc(){if(!S.bdisc){try{S.bdisc=localStorage.getItem("eodth_bdisc")||"cheer"}catch(e){S.bdisc="cheer"}}return S.bdisc==="dance"?"dance":"cheer"}
 function vBoard(){
