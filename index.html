@@ -133,6 +133,7 @@ button{background:none;border:0;cursor:pointer}
 .mvrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}.mvrow:last-child{border-bottom:0}
 .mvrow span{flex:1;min-width:0}.mvrow b{display:block;font-size:14px}.mvrow small{color:var(--mut);font-size:11.5px}.mvrow i{font-style:normal;font-weight:800;color:var(--pink);font-size:12px}
 .mvchk{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;margin:0 0 8px}
+.nslist{max-height:38vh;overflow:auto;display:grid;gap:4px;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:6px}.nsrow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;cursor:pointer}.nsrow.on{background:#fde4f1}.nsrow input{width:18px;height:18px;accent-color:var(--pink)}.nsrow b{display:block;font-size:14px}.nsrow small{color:var(--mut);font-size:11.5px}.stime .sdate{display:block;font-size:10px;margin-top:2px;color:var(--pink)}
 .fixlist{display:grid;gap:6px;max-height:50vh;overflow:auto}.fixrow{font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}.fixrow span{display:inline-block;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--pink);margin-right:8px}
 .tvsw{display:flex;gap:6px;margin:0 18px 12px;padding:4px;background:var(--white);border:1px solid var(--line);border-radius:14px}
 .tvsw button{flex:1;padding:10px;border:0;border-radius:10px;background:none;font-weight:900;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.tvsw button.on{background:var(--ink,#111);color:#fff}
@@ -1143,7 +1144,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v92";
+const APP_VERSION="v93";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1552,7 +1553,7 @@ function needRow(a,off){const d=plDisc(a),ss=bookSess(a);
 function needBody(){const q=(S.q||"").toLowerCase().trim();
   const l=plList("need").filter(a=>!q||fullName(a).toLowerCase().includes(q)).sort((a,b)=>(isCur(a)-isCur(b))||(aAge(a)||0)-(aAge(b)||0)||fullName(a).localeCompare(fullName(b)));
   return `<div class="searchrow"><input class="search" id="search" placeholder="🔍  Search name" value="${esc(S.q)}" data-keep autocomplete="off"></div>
-  <p class="help" style="margin:0 22px 10px">Athletes who haven't done a tryout yet. Once they're filmed they move to Placements by themselves.</p>
+  ${isDirector()?`<div style="margin:0 18px 12px"><button class="btn" data-act="nsOpen">＋ New tryout session</button></div>`:""}<p class="help" style="margin:0 22px 10px">Athletes who haven't done a tryout yet. Once they're filmed they move to Placements by themselves.</p>
   <div class="pllist">${l.length?l.map(a=>needRow(a)).join(""):`<div class="empty">Everyone has tried out 🎉</div>`}</div>
   <div style="text-align:center;margin:16px"><button class="btn ghost small" data-act="tv" data-v="sess">Open tryout sessions ›</button></div>`}
 function plBody(){const pool=plPool(),tab=S.pltab||"tiny",f=S.plf||"all",q=(S.q||"").toLowerCase().trim();
@@ -1580,6 +1581,23 @@ function curTile(a){const st=curStatus(a);
   return `<button class="tile" data-act="open" data-id="${a.id}">
     <div class="ph ${grad(a)}">${a.cnum?`<span class="num">${curCode(a)}</span>`:""}${photoHtml(a)}<span class="badge b-${st}">${CUR_SHORT[st]}</span></div>
     <h4>${esc(fullName(a))}</h4><p>Current athlete${a.dob?" · "+esc(divLabel(a)):""}</p>${bookType(a)?`<p class="bk">${esc(bookType(a))}${expShort(a)?" · "+esc(expShort(a)):""}</p>`:""}</button>`}
+/* ---------- new tryout session (extra tryout days) ---------- */
+const NS_AGES=[["3-6","3-6 years"],["7-12","7-12 years"],["13+","13 years +"]];
+function nsDefDate(){const d=new Date(Date.now()+864e5);return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"}).replace(/,/g,"")}
+function nsList(){const n=S.ns,q=(n.q||"").toLowerCase().trim();
+  const l=allAth().filter(a=>!a.px&&(!q||fullName(a).toLowerCase().includes(q))).sort((a,b)=>(n.ids.has(b.id)-n.ids.has(a.id))||((plSt(a)==="need")===(plSt(b)==="need")?0:plSt(a)==="need"?-1:1)||(isCur(a)-isCur(b))||fullName(a).localeCompare(fullName(b))).slice(0,q?60:40);
+  return l.map(a=>`<label class="nsrow ${n.ids.has(a.id)?"on":""}"><input type="checkbox" data-nsid="${a.id}" ${n.ids.has(a.id)?"checked":""}>${thumb(a,30)}<span><b>${esc(fullName(a))}</b><small>${isCur(a)?esc(curCode(a))+" · Current":pad3(a.num)}${aAge(a)!=null?" · "+aAge(a)+" yrs":""}${plSt(a)==="need"?" · Needs tryout":""}</small></span></label>`).join("")||`<div class="empty">No one matches.</div>`}
+function nsHtml(){const n=S.ns;
+  return `<h3>New tryout session</h3>
+  <label>Cheer or dance</label><div class="chips fchips">${[["cheer","Cheer"],["dance","Dance"]].map(([v,t])=>`<button class="chip ${n.d===v?"on":""}" data-act="nsSet" data-k="d" data-v="${v}">${t}</button>`).join("")}</div>
+  <label>Age group</label><div class="chips fchips">${NS_AGES.map(([v])=>`<button class="chip ${n.age===v?"on":""}" data-act="nsSet" data-k="age" data-v="${v}">${v} yrs</button>`).join("")}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Time</label><input id="nsTime" value="${esc(n.time)}" placeholder="e.g. 4:00pm"></div><div><label>Day</label><input id="nsDate" value="${esc(n.date)}" placeholder="e.g. Fri 18 Dec"></div></div>
+  <label>Athletes <span id="nsCount" style="font-weight:500">· ${n.ids.size} picked</span></label>
+  <input id="nsQ" placeholder="🔍 Search name" value="${esc(n.q)}" autocomplete="off">
+  <div class="nslist" id="nsList">${nsList()}</div>
+  <p class="help">New kids not in the app yet? Add them first with the pink + button, then come back here.</p>
+  <div style="display:grid;gap:8px;margin-top:10px"><button class="btn" data-act="nsGo">Create session</button><button class="btn ghost" data-act="closeModal">Cancel</button></div>`}
+function nsKeep(){const t=document.getElementById("nsTime"),d=document.getElementById("nsDate"),q=document.getElementById("nsQ");if(t)S.ns.time=t.value;if(d)S.ns.date=d.value;if(q)S.ns.q=q.value}
 function sessBody(){const ss=allSessions(),none=S.athletes.filter(a=>!bookSess(a).length);
   if(S.sess&&S.sess!=="all"){
     if(S.sess==="none")return `<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>No session booked</h3><span>${none.length}</span></div>
@@ -1587,7 +1605,7 @@ function sessBody(){const ss=allSessions(),none=S.athletes.filter(a=>!bookSess(a
     const x=ss.find(z=>z.key===S.sess);if(!x){S.sess="";return sessBody()}
     return `<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>${esc(x.label)}${x.time?" · "+esc(x.time):""}</h3><span>${x.list.length} athlete${x.list.length===1?"":"s"}</span></div>
       ${sessDetail(x)}`}
-  const total=new Set(ss.flatMap(x=>x.list.map(a=>a.id))).size,times=[];ss.forEach(x=>{let t=times.find(z=>z.min===x.min);if(!t)times.push(t={min:x.min,time:x.time,list:[]});t.list.push(x)});
+  const total=new Set(ss.flatMap(x=>x.list.map(a=>a.id))).size,times=[];ss.forEach(x=>{let t=times.find(z=>z.time===x.time);if(!t)times.push(t={min:x.min,time:x.time,list:[]});t.list.push(x)});
   const face=a=>`<span class="fc ${grad(a)}">${a.photoURL?`<img src="${esc(a.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:""}${esc(initials(a))}</span>`;
   const card=x=>{const n=x.list.length,nc=x.list.filter(isCur).length,done=x.list.filter(a=>doneOf(a,"assessment")).length,pct=n?Math.round(done/n*100):0;
     return `<button class="sesscard ${x.d}" data-act="sess" data-v="${esc(x.key)}">
@@ -1595,8 +1613,8 @@ function sessBody(){const ss=allSessions(),none=S.athletes.filter(a=>!bookSess(a
       <div class="sc-faces">${x.list.slice(0,6).map(face).join("")}${n>6?`<span class="more">+${n-6}</span>`:""}</div>
       <div class="sc-foot"><span class="sc-bar"><i style="width:${pct}%"></i></span><span>${done}/${n} assessed</span>${nc?`<span class="sc-cur">${nc} current</span>`:""}</div></button>`};
   const jc=jfCfg(),jline=isDirector()?`<div class="sub" style="margin:-6px 18px 10px">${jc.key?`Jotform bookings synced ${esc(jfAgo(jc.last))} · <button data-act="jfNow" style="all:unset;cursor:pointer;color:var(--pink);font-weight:800">Sync now</button>`:`<button data-act="go" data-v="settings" style="all:unset;cursor:pointer;color:var(--pink);font-weight:800">Connect Jotform</button> to add new bookings automatically`}</div>`:"";
-  return `<div class="sessh"><h3>Placement day<small>${ss.length} sessions · ${total} athletes booked</small></h3><span class="legend"><span><i style="background:var(--pink)"></i>Cheer</span><span><i style="background:#6f55d6"></i>Dance</span></span></div>${jline}
-    ${ss.length?`<div class="stl">${times.map(t=>{const m=String(t.time).match(/^(\d{1,2}:\d{2})\s*(am|pm)?/i);return `<div class="srow"><div class="stime">${esc(m?m[1]:t.time)}${m&&m[2]?`<small>${esc(m[2].toUpperCase())}</small>`:""}</div><div class="scards">${t.list.map(card).join("")}</div></div>`}).join("")}</div>`
+  return `${isDirector()?`<div style="margin:0 18px 12px"><button class="btn" data-act="nsOpen">＋ New tryout session</button></div>`:""}<div class="sessh"><h3>Placement day<small>${ss.length} sessions · ${total} athletes booked</small></h3><span class="legend"><span><i style="background:var(--pink)"></i>Cheer</span><span><i style="background:#6f55d6"></i>Dance</span></span></div>${jline}
+    ${ss.length?`<div class="stl">${times.map(t=>{const m=String(t.time).match(/^(\d{1,2}:\d{2})\s*(am|pm)?/i);return `<div class="srow"><div class="stime">${esc(m?m[1]:t.time)}${m&&m[2]?`<small>${esc(m[2].toUpperCase())}</small>`:""}${m&&t.time.slice(m[0].length).trim()?`<small class="sdate">${esc(t.time.slice(m[0].length).trim().replace(/\b\w/g,c=>c.toUpperCase()))}</small>`:""}</div><div class="scards">${t.list.map(card).join("")}</div></div>`}).join("")}</div>`
       :`<div class="empty"><b>No sessions yet</b>Import the booking file from New athletes to add each athlete's session.</div>`}
     <div class="sfoot"><button class="viewall" data-act="tdGo" data-v="all">View all tryout athletes (${S.athletes.length})</button><button class="donebtn" data-act="tdGo" data-v="done"><b>${S.athletes.filter(tryDone).length}</b> / ${S.athletes.length} completed tryouts ›</button></div>`}
 function coachName(){try{const n=localStorage.getItem("eodth_coach");if(n)return n}catch(e){}const em=((S.user&&S.user.email)||"").toLowerCase();if(STAFF[em])return STAFF[em];return S.user&&S.user.email?S.user.email.split("@")[0]:"Coach"}
@@ -3663,6 +3681,14 @@ const actions={
   tdGo(el){S.sess="all";S.tdf=el.dataset.v==="done"?"done":"all";S.div="All";S.status="All";S.q="";render();window.scrollTo(0,0)},
   tdf(el){S.tdf=el.dataset.v;render()},
   async notRetUndo(el){const a=find(el.dataset.id);if(!a)return;try{await B.updateAthlete(a.id,{notRet:false});toast(`${a.first||"Athlete"} is back on the list`)}catch(e){toast("Couldn't save: "+e.message)}},
+  nsOpen(){S.ns={d:"cheer",age:"7-12",time:"4:00pm",date:nsDefDate(),ids:new Set(),q:""};openModal(nsHtml())},
+  nsSet(el){nsKeep();S.ns[el.dataset.k]=el.dataset.v;openModal(nsHtml())},
+  async nsGo(){nsKeep();const n=S.ns,tm=n.time.trim();
+    if(!/^\d{1,2}(:\d{2})?\s*(am|pm)$/i.test(tm)){toast("Enter a time like 4:00pm");return}
+    if(!n.ids.size){toast("Pick at least one athlete");return}
+    const str=`${NS_AGES.find(x=>x[0]===n.age)[1]} ${n.d==="dance"?"Dance":"Cheerleading"} ${tm.toLowerCase().replace(/\s+/g,"")}${n.date.trim()?" "+n.date.trim():""}`;
+    closeModal();let ok=0;for(const id of n.ids){const a=find(id);if(!a)continue;if(bookSess(a).includes(str)){ok++;continue}try{await B.addToList(id,"sessions",str);ok++}catch(e){toast("Couldn't save: "+e.message)}}
+    toast(`Session created · ${ok} athlete${ok===1?"":"s"} added`);S.mode="tryouts";S.tv="sess";S.sess=sessParse(str).key;render()},
   tv(el){S.tv=el.dataset.v;render()},
   plTab(el){S.pltab=el.dataset.v;if(S.plf==="off")S.plf="all";render()},
   plMenu(el){const a=find(el.dataset.id);if(!a)return;const cur=plDiv(a);
@@ -4058,6 +4084,8 @@ document.addEventListener("input",e=>{
     if(val)val.innerHTML=v.toFixed(1)+"<small> / 5</small>";if(lb){lb.textContent=techLabel(v);lb.className="vclbl t-"+techCls(v)}if(sv&&S.vc.file)sv.textContent="Save video + score"}
   if(e.target.id==="f-dob"){const d=e.target.value;const el=document.getElementById("f-div");if(el)el.textContent=d?`${ageTxt(d)} · ${groupsMainAge(divAge(d),document.getElementById("saveBtn")&&document.getElementById("saveBtn").dataset.act==="saveCur"?["cheer"]:["cheer","dance"]).join(" / ")}`:"–"}
 });
+document.addEventListener("input",e=>{if(e.target.id==="nsQ"&&S.ns){S.ns.q=e.target.value;const l=document.getElementById("nsList");if(l)l.innerHTML=nsList()}});
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.nsid&&S.ns){const id=e.target.dataset.nsid;e.target.checked?S.ns.ids.add(id):S.ns.ids.delete(id);e.target.closest(".nsrow").classList.toggle("on",e.target.checked);const c=document.getElementById("nsCount");if(c)c.textContent="· "+S.ns.ids.size+" picked";return}});
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="sortSel"){S.sort=t.value;render();return}
