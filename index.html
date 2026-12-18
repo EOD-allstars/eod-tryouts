@@ -152,6 +152,7 @@ button{background:none;border:0;cursor:pointer}
 .tvp{background:#111;border-radius:14px;padding:8px;margin:10px 0;position:sticky;top:0;z-index:2}.tvph{display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:12.5px;margin-bottom:6px}.tvp video{width:100%;max-height:48vh;border-radius:10px;display:block;background:#000}
 .tisum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.tisum span{background:#f4f1f5;border-radius:10px;padding:6px 10px;font-size:12px}.tisum b{font-size:15px;margin-right:2px}.tisum .warn{background:#fff6e5}.tisum .bad{background:#fde2e2;color:#b22}
 .tit td{text-align:left;font-size:12.5px;vertical-align:top}.tit td.bad{color:#d23b3b;font-weight:800}.tit .med{max-width:220px;color:#b5641a}.tit .par a{color:var(--pink)}
+.tdtabs{display:flex;gap:4px;background:#f1eef2;border-radius:12px;padding:4px;margin:0 18px 12px;max-width:340px}.tdtabs button{all:unset;cursor:pointer;flex:1;text-align:center;padding:9px 12px;border-radius:9px;font-size:13px;font-weight:800}.tdtabs button.on{background:var(--ink);color:#fff}
 .nslist{max-height:38vh;overflow:auto;display:grid;gap:4px;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:6px}.nsrow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;cursor:pointer}.nsrow.on{background:#fde4f1}.nsrow input{width:18px;height:18px;accent-color:var(--pink)}.nsrow b{display:block;font-size:14px}.nsrow small{color:var(--mut);font-size:11.5px}.stime .sdate{display:block;font-size:10px;margin-top:2px;color:var(--pink)}
 .fixlist{display:grid;gap:6px;max-height:50vh;overflow:auto}.fixrow{font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}.fixrow span{display:inline-block;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--pink);margin-right:8px}
 .tvsw{display:flex;gap:6px;margin:0 18px 12px;padding:4px;background:var(--white);border:1px solid var(--line);border-radius:14px}
@@ -1175,7 +1176,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v96";
+const APP_VERSION="v99";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1637,7 +1638,7 @@ function curTile(a){const st=curStatus(a);
     <h4>${esc(fullName(a))}</h4><p>Current athlete${a.dob?" · "+esc(divLabel(a)):""}</p>${bookType(a)?`<p class="bk">${esc(bookType(a))}${expShort(a)?" · "+esc(expShort(a)):""}</p>`:""}</button>`}
 /* ---------- new tryout session (extra tryout days) ---------- */
 const NS_AGES=[["3-6","3-6 years"],["7-12","7-12 years"],["13+","13 years +"]];
-function nsDefDate(){const d=new Date(Date.now()+864e5);return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"}).replace(/,/g,"")}
+function nsDefDate(){const d=new Date();return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"}).replace(/,/g,"")}
 function nsList(){const n=S.ns,q=(n.q||"").toLowerCase().trim();
   const l=allAth().filter(a=>!a.px&&(!q||fullName(a).toLowerCase().includes(q))).sort((a,b)=>(n.ids.has(b.id)-n.ids.has(a.id))||((plSt(a)==="need")===(plSt(b)==="need")?0:plSt(a)==="need"?-1:1)||(isCur(a)-isCur(b))||fullName(a).localeCompare(fullName(b))).slice(0,q?60:40);
   return l.map(a=>`<label class="nsrow ${n.ids.has(a.id)?"on":""}"><input type="checkbox" data-nsid="${a.id}" ${n.ids.has(a.id)?"checked":""}>${thumb(a,30)}<span><b>${esc(fullName(a))}</b><small>${isCur(a)?esc(curCode(a))+" · Current":pad3(a.num)}${aAge(a)!=null?" · "+aAge(a)+" yrs":""}${plSt(a)==="need"?" · Needs tryout":""}</small></span></label>`).join("")||`<div class="empty">No one matches.</div>`}
@@ -1652,11 +1653,12 @@ function nsHtml(){const n=S.ns;
   <p class="help">New kids not in the app yet? Add them first with the pink + button, then come back here.</p>
   <div style="display:grid;gap:8px;margin-top:10px"><button class="btn" data-act="nsGo">Create session</button><button class="btn ghost" data-act="closeModal">Cancel</button></div>`}
 function nsKeep(){const t=document.getElementById("nsTime"),d=document.getElementById("nsDate"),q=document.getElementById("nsQ");if(t)S.ns.time=t.value;if(d)S.ns.date=d.value;if(q)S.ns.q=q.value}
-function sessBody(){const ss=allSessions(),none=S.athletes.filter(a=>!bookSess(a).length);
+function todayLbl(){return new Date().toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"}).replace(/,/g,"").toLowerCase()}
+function sessBody(){const ssAll=allSessions(),none=S.athletes.filter(a=>!bookSess(a).length),tdy=todayLbl(),hasT=ssAll.some(x=>String(x.time).includes(tdy)),onlyT=hasT&&!S.sessAll,ss=onlyT?ssAll.filter(x=>String(x.time).includes(tdy)):ssAll;
   if(S.sess&&S.sess!=="all"){
     if(S.sess==="none")return `<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>No session booked</h3><span>${none.length}</span></div>
       ${none.length?`<div class="grid">${none.sort(sorter("first")).map(tile).join("")}</div>`:`<div class="empty">Everyone has a session.</div>`}`;
-    const x=ss.find(z=>z.key===S.sess);if(!x){S.sess="";return sessBody()}
+    const x=ssAll.find(z=>z.key===S.sess);if(!x){S.sess="";return sessBody()}
     return `<div class="backrow"><button data-act="sess" data-v="">‹ Sessions</button><h3>${esc(x.label)}${x.time?" · "+esc(x.time):""}</h3><span>${x.list.length} athlete${x.list.length===1?"":"s"}</span></div>
       ${sessDetail(x)}`}
   const total=new Set(ss.flatMap(x=>x.list.map(a=>a.id))).size,times=[];ss.forEach(x=>{let t=times.find(z=>z.time===x.time);if(!t)times.push(t={min:x.min,time:x.time,list:[]});t.list.push(x)});
@@ -1667,7 +1669,7 @@ function sessBody(){const ss=allSessions(),none=S.athletes.filter(a=>!bookSess(a
       <div class="sc-faces">${x.list.slice(0,6).map(face).join("")}${n>6?`<span class="more">+${n-6}</span>`:""}</div>
       <div class="sc-foot"><span class="sc-bar"><i style="width:${pct}%"></i></span><span>${done}/${n} assessed</span>${nc?`<span class="sc-cur">${nc} current</span>`:""}</div></button>`};
   const jc=jfCfg(),jline=isDirector()?`<div class="sub" style="margin:-6px 18px 10px">${jc.key?`Jotform bookings synced ${esc(jfAgo(jc.last))} · <button data-act="jfNow" style="all:unset;cursor:pointer;color:var(--pink);font-weight:800">Sync now</button>`:`<button data-act="go" data-v="settings" style="all:unset;cursor:pointer;color:var(--pink);font-weight:800">Connect Jotform</button> to add new bookings automatically`}</div>`:"";
-  return `${isDirector()?`<div style="margin:0 18px 12px"><button class="btn" data-act="nsOpen">＋ New tryout session</button></div>`:""}<div class="sessh"><h3>Placement day<small>${ss.length} sessions · ${total} athletes booked</small></h3><span class="legend"><span><i style="background:var(--pink)"></i>Cheer</span><span><i style="background:#6f55d6"></i>Dance</span></span></div>${jline}
+  return `${isDirector()?`<div style="margin:0 18px 12px"><button class="btn" data-act="nsOpen">＋ New tryout session</button></div>`:""}${hasT?`<div class="tdtabs"><button class="${onlyT?"on":""}" data-act="sessAll" data-v="">Today</button><button class="${onlyT?"":"on"}" data-act="sessAll" data-v="1">All sessions</button></div>`:""}<div class="sessh"><h3>${onlyT?"Today · "+esc(tdy.replace(/\b\w/g,c=>c.toUpperCase())):"Placement day"}<small>${ss.length} session${ss.length===1?"":"s"} · ${total} athlete${total===1?"":"s"}</small></h3><span class="legend"><span><i style="background:var(--pink)"></i>Cheer</span><span><i style="background:#6f55d6"></i>Dance</span></span></div>${jline}
     ${ss.length?`<div class="stl">${times.map(t=>{const m=String(t.time).match(/^(\d{1,2}:\d{2})\s*(am|pm)?/i);return `<div class="srow"><div class="stime">${esc(m?m[1]:t.time)}${m&&m[2]?`<small>${esc(m[2].toUpperCase())}</small>`:""}${m&&t.time.slice(m[0].length).trim()?`<small class="sdate">${esc(t.time.slice(m[0].length).trim().replace(/\b\w/g,c=>c.toUpperCase()))}</small>`:""}</div><div class="scards">${t.list.map(card).join("")}</div></div>`}).join("")}</div>`
       :`<div class="empty"><b>No sessions yet</b>Import the booking file from New athletes to add each athlete's session.</div>`}
     <div class="sfoot"><button class="viewall" data-act="tdGo" data-v="all">View all tryout athletes (${S.athletes.length})</button><button class="donebtn" data-act="tdGo" data-v="done"><b>${S.athletes.filter(tryDone).length}</b> / ${S.athletes.length} completed tryouts ›</button></div>`}
@@ -2350,6 +2352,23 @@ function vCurHome(){
   ${S.compareMode?`<div class="bottombar"><button class="btn ghost" data-act="toggleCompare">Cancel</button><button class="btn" data-act="go" data-v="compare" ${S.compareSel.length<2?"disabled":""}>Compare ${S.compareSel.length||""}</button></div>`:`<button class="fab" data-act="add" aria-label="Add current athlete">+</button>`}`;
 }
 function curCode(a){return a&&a.cnum?"C"+String(a.cnum).padStart(3,"0"):""}
+/* one-off: Friday 18 Dec tryout sessions, set up automatically for Lydia */
+const TD1218=[["3-6 years Dance 4:00pm Fri 18 Dec",["C258","C396","C398","C404","C399","C402"]],
+  ["7-9 years Cheerleading 4:00pm Fri 18 Dec",["C332","C395","C397","C403"]],
+  ["10 years + Cheerleading 4:00pm Fri 18 Dec",["C400","C213","C401"]],
+  ["3-6 years Cheerleading 4:30pm Fri 18 Dec",["C396","C398","C404","C399","C402"]],
+  ["7-9 years Dance 4:30pm Fri 18 Dec",["C395","C397","C403"]],
+  ["10 years + Dance 4:30pm Fri 18 Dec",["C400","C148","C213"]]];
+function td1218(){if(S.td18||!(isAdmin()||isDirector())||!S.ready||S.px||!S.athletes.length||!S.current.length)return;if(todayLbl()!=="fri 18 dec"||(S.settings||{}).td1218b)return;S.td18=true;
+  const all=allAth(),want=new Set(TD1218.map(x=>x[0]));(async()=>{const miss=[];const codes=new Set(TD1218.flatMap(x=>x[1]));
+    for(const c of codes){const a=all.find(x=>curCode(x)===c)||all.find(x=>x.revealId===c);if(!a){miss.push(c);continue}
+      for(const str of (a.sessions||[]).slice()){if(want.has(str)||typeof str!=="string")continue;const q=sessParse(str);
+        if(/fri\s*18\s*dec/.test(q.time))
+          try{await B.removeFromList(a.id,"sessions",str)}catch(e){}}
+      for(const [str,ids] of TD1218)if(ids.includes(c)&&!(a.sessions||[]).includes(str))try{await B.addToList(a.id,"sessions",str)}catch(e){miss.push(c)}}
+    if(!miss.length)try{await B.saveSettings({td1218:true,td1218b:true})}catch(e){}
+    S.mode="tryouts";S.tv="sess";S.sess="";S.sessAll=false;render();
+    toast(miss.length?`Today's sessions set up. Couldn't find: ${[...new Set(miss)].join(", ")}`:"Today's 6 tryout sessions are set up ✦")})()}
 function nextCnum(){const m=Math.max(allAth().filter(a=>!a.px).reduce((m,a)=>Math.max(m,+a.cnum||0),0),nextCnum.hi||0)+1;nextCnum.hi=m;return m}
 // one-off: put back the athlete IDs the Pink Reveal staff site already uses for these six
 const ID_FIX={"briellah|taylor":384,"molly|robinson":385,"aviana|scott":386,"lexi|clarke":387,"mia|gray":388,"iylah|taylor":389};
@@ -2357,7 +2376,7 @@ function idFix(){const nk=a=>String(a.first||"").toLowerCase().replace(/[^a-z]/g
   const all=allAth(),ch=all.filter(a=>!isCur(a)&&ID_FIX[nk(a)]&&+a.cnum!==ID_FIX[nk(a)]);if(!ch.length)return false;
   const T=new Set(Object.values(ID_FIX));if(all.some(a=>!ID_FIX[nk(a)]&&T.has(+a.cnum)))return false;
   S.cnumFix=true;Promise.all(ch.map(a=>B.updateAthlete(a.id,{cnum:ID_FIX[nk(a)]}).catch(()=>{}))).finally(()=>setTimeout(()=>{S.cnumFix=false},15000));return true}
-function fixCnums(){if(S.cnumFix||!isAdmin()||!S.ready)return;if(S.px)return;begFix();if(idFix())return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
+function fixCnums(){td1218();if(S.cnumFix||!isAdmin()||!S.ready)return;if(S.px)return;begFix();if(idFix())return;const all=allAth(),miss=all.filter(a=>!a.cnum||!a.pcode);
   // athlete codes must be unique: when two share a number, the first keeps it (current athletes first, then oldest) and the rest get new ones
   const by={};all.forEach(a=>{if(a.cnum)(by[a.cnum]=by[a.cnum]||[]).push(a)});
   const dups=Object.values(by).filter(l=>l.length>1).flatMap(l=>l.sort((x,y)=>isCur(y)-isCur(x)||(!!x.jfId-!!y.jfId)||((x.jfAt||0)-(y.jfAt||0))||String(x.id).localeCompare(String(y.id))).slice(1));
@@ -3633,6 +3652,7 @@ const actions={
     box.innerHTML=`<div class="tvp"><div class="tvph"><b>${esc(fullName(a))} · ${esc(skillName(v.skill))}</b><button class="tvx" data-act="tvClose" aria-label="Close video">✕ Close</button></div><video src="${esc(v.url)}${v.t1?`#t=${v.t0||0},${v.t1}`:""}" ${v.t1?`data-t0="${v.t0||0}" data-t1="${v.t1}" ontimeupdate="segStop(this)"`:""} controls autoplay playsinline></video></div>`;
     box.scrollIntoView({block:"nearest",behavior:"smooth"})},
   tvClose(){const box=document.getElementById("tvPlayer");if(box){freeVids(box);box.innerHTML=""}},
+  sessAll(el){S.sessAll=!!el.dataset.v;render()},
   hubSec(el){S.hubOpen=S.hubOpen||{};S.hubOpen[el.dataset.v]=!S.hubOpen[el.dataset.v];render()},
   rolesOpen(el){if(!isDirector())return;openModal(rolesHtml(el.dataset.team,el.dataset.d||"cheer"),{cls:"wide"})},
   async rolesSave(el){const rows=[...document.querySelectorAll(".rtab tr[data-rid]")];let n=0,fail=0;
