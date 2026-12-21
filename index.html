@@ -1178,7 +1178,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v103";
+const APP_VERSION="v105";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2901,15 +2901,18 @@ function prAthletes(only){const base=(only==='try'?S.athletes:allAth()).filter(a
   toast(`${l.length} ${only==='try'?'new tryout ':''}athletes exported for the Pink Reveal ✦${nr?` (${nr} not returning left out)`:''}`)}
 function prStyle(a,p){if(isHHTeam(p.team))return "";const st=stylesOf(a,p).filter(k=>k!=="hiphop").map(k=>k==="jazz"?"Jazz":"Lyrical");return st.length?` (${st.join(" & ")})`:""}
 function prTeams(){const rows=[],held=[];let max=1;
-  allAth().filter(a=>a.first&&!a.px&&!a.notRet).forEach(a=>{const ps=[...plist(a,"cheer"),...plist(a,"dance")],ok=ps.filter(p=>p.team&&!p.pending);
-    if(ps.some(p=>p.pending))held.push(fullName(a));
-    const t=[];ok.forEach(p=>{const n=prTeam(p.team)+(plist(a,"dance").includes(p)?prStyle(a,p):"");if(!t.some(x=>x.split(" (")[0]===n.split(" (")[0]))t.push(n)});
+  const nrOn=[];
+  // everyone on a team on the Teams board goes in, even if they're also marked "not returning"
+  allAth().filter(a=>a.first&&!a.px).forEach(a=>{const ps=[...plist(a,"cheer"),...plist(a,"dance")],ok=ps.filter(p=>p.team&&!p.pending);
+    if(ps.some(p=>p.pending))held.push(fullName(a));if(a.notRet&&ok.length)nrOn.push(fullName(a));
+    const dps=plist(a,"dance"),isD=p=>dps.some(x=>x.key===p.key&&x.team===p.team);
+    const t=[];ok.forEach(p=>{const n=prTeam(p.team)+(isD(p)?prStyle(a,dps.find(x=>x.key===p.key&&x.team===p.team)):"");if(!t.some(x=>x.split(" (")[0]===n.split(" (")[0]))t.push(n)});
     if(t.length){rows.push([a.revealId||curCode(a),a.first||"",a.last||"",...t]);max=Math.max(max,t.length)}});
   rows.sort((x,y)=>(x[2]||"").localeCompare(y[2]||"")||(x[1]||"").localeCompare(y[1]||""));
   rows.forEach(r=>{while(r.length<3+max)r.push("")});
   csvDownload(`pink-reveal-teams-${new Date().toISOString().slice(0,10)}.csv`,["Athlete ID","First name","Last name",...Array.from({length:max},(_,i)=>"Team "+(i+1))],rows);
   closeModal&&closeModal();
-  toast(`${rows.length} athletes exported with their teams${held.length?`. Pending (⏳) teams left out for ${held.length}: ${held.slice(0,4).join(", ")}${held.length>4?"…":""}`:""} ✦`)}
+  toast(`${rows.length} athletes exported with their teams${held.length?`. Pending (⏳) teams left out for ${held.length}: ${held.slice(0,4).join(", ")}${held.length>4?"…":""}`:""}${nrOn.length?`. On a team but marked not returning: ${nrOn.join(", ")}`:""} ✦`)}
 function prOpen(){openModal(`<h3>💗 Pink Reveal</h3>
   <p class="help" style="margin:0 0 14px">Download a file, then import it on the Pink Reveal staff page.</p>
   <button class="btn" style="width:100%;margin-bottom:6px" data-act="prTeams">Download teams</button>
