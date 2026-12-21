@@ -917,6 +917,7 @@ input[type=date].in{min-height:46px;min-width:0;-webkit-appearance:none;appearan
 .bdisc button.on{background:var(--pink);color:#fff}
 .tpick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .tpick .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.actl{max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:6px}.actr{padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.04);font-size:14px}.actr small{display:block;color:var(--muted,#777);margin-top:2px}.actn{all:unset;cursor:pointer;text-decoration:underline}
 .spick .chip{font-weight:800}.spick .chip.on{background:#c84c96;border-color:#c84c96;color:#fff}
 .tstab tr.flyrow td{background:#eefaf2}.tstab tr.flyrow td.nm{background:#e2f6e9}
 .tsc{display:flex;align-items:center;justify-content:center;gap:3px;min-width:84px}
@@ -1178,7 +1179,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v106";
+const APP_VERSION="v108";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1873,6 +1874,48 @@ function DemoBackend(){
 }
 
 const B = DEMO ? DemoBackend() : FirebaseBackend();
+/* ---------- Activity log: who changed teams, Cheer/Dance, not returning, lists, and deleted athletes ----------
+   Each athlete keeps their own actLog list, so no new database rules are needed. Deletions go in settings. */
+const ACT={ua:B.updateAthlete.bind(B),sf:B.setField.bind(B),del:B.deleteDoc.bind(B)};
+function actSnap(id){const a=find(id);if(!a)return null;const pl=d=>plist(a,d).map(e=>({k:e.key,t:e.team,pend:!!e.pending}));return {name:fullName(a),cheer:pl("cheer"),dance:pl("dance"),type:a.tryoutType||"",notRet:!!a.notRet}}
+function actWrite(id,lines){if(!lines.length||isPx(id))return;const at=Date.now(),by=coachName(),em=myEmail();
+  lines.forEach((w,i)=>B.addToList(id,"actLog",{at:at+i,by,em,w}).catch(()=>{}))}
+const DISC_TXT={cheer:"Cheer",dance:"Dance",both:"Cheer + Dance","":"none"};
+function actTeamsDiff(b,d,after){const was=b[d].map(e=>e.t),now=after;const out=[];
+  now.filter(t=>!was.includes(t)).forEach(t=>out.push(`Added to ${t}`));was.filter(t=>!now.includes(t)).forEach(t=>out.push(`Removed from ${t}`));return out}
+B.updateAthlete=async(id,p)=>{const b=actSnap(id);const r=await ACT.ua(id,p);
+  try{if(b){const l=[];Object.entries(p).forEach(([k,v])=>{
+    if(k==="placement.cheer"||k==="placement.dance"){const d=k.split(".")[1];l.push(...actTeamsDiff(b,d,Object.values((v&&v.teams)||{}).map(x=>x&&x.team).filter(Boolean)))}
+    else if(k==="placement"&&v&&typeof v==="object")["cheer","dance"].forEach(d=>{const pc=v[d]||{};const now=pc.teams?Object.values(pc.teams).map(x=>x&&x.team).filter(Boolean):pc.team?[pc.team]:[];l.push(...actTeamsDiff(b,d,now))});
+    else if(k==="tryoutType"&&(v||"")!==b.type)l.push(`Cheer/Dance changed from ${DISC_TXT[b.type]||b.type} to ${DISC_TXT[v||""]||v}`);
+    else if(k==="notRet"&&!!v!==b.notRet)l.push(v?"Marked not returning":"Marked returning");
+    else if((k==="first"||k==="last")&&v!==undefined){}});
+    if(("first" in p||"last" in p)&&(`${p.first??""} ${p.last??""}`.trim()!==b.name))l.push(`Name changed from ${b.name}`);
+    if(("parentEmail" in p||"medical" in p||"dob" in p)&&!l.length)l.push("Edited details");
+    actWrite(id,l)}}catch(e){}
+  return r};
+B.setField=async(id,path,v)=>{const b=actSnap(id);const r=await ACT.sf(id,path,v);
+  try{if(b){const l=[];
+    if(path[0]==="placement"&&path[2]==="teams"&&path.length===4){const d=path[1],old=b[d].find(e=>e.k===path[3]);
+      if(v==null&&old)l.push(`Removed from ${old.t}`);else if(v&&v.team&&!old)l.push(`Added to ${v.team}`);else if(v&&v.team&&old&&old.t!==v.team)l.push(`Moved from ${old.t} to ${v.team}`)}
+    else if(path[0]==="placement"&&path[2]==="teams"&&path[4]==="pending"){const old=b[path[1]].find(e=>e.k===path[3]);if(old)l.push(v?`Marked pending on ${old.t}`:`Pending taken off ${old.t}`)}
+    else if(path[0]==="plSt")l.push({place:"Moved to Placements",need:"Moved to Needs tryout",off:"Removed from tryout list"}[v]||"Tryout list changed");
+    else if(path[0]==="notRet"&&!!v!==b.notRet)l.push(v?"Marked not returning":"Marked returning");
+    else if(path[0]==="tryoutType"&&(v||"")!==b.type)l.push(`Cheer/Dance changed from ${DISC_TXT[b.type]||b.type} to ${DISC_TXT[v||""]||v}`);
+    actWrite(id,l)}}catch(e){}
+  return r};
+B.deleteDoc=async id=>{const b=actSnap(id);const r=await ACT.del(id);
+  try{if(b&&!isPx(id))await B.setSetting(["actDeleted",id],{name:b.name,teams:[...b.cheer,...b.dance].map(e=>e.t),by:coachName(),em:myEmail(),at:Date.now()})}catch(e){}
+  return r};
+function actAll(){const out=[];allAth().filter(a=>!a.px).forEach(a=>(a.actLog||[]).forEach(x=>out.push({...x,id:a.id,name:fullName(a)})));
+  Object.entries((S.settings&&S.settings.actDeleted)||{}).forEach(([id,x])=>x&&out.push({at:x.at,by:x.by,em:x.em,w:`Athlete deleted${x.teams&&x.teams.length?` (was on ${x.teams.join(", ")})`:""}`,name:x.name,gone:true}));
+  return out.sort((x,y)=>y.at-x.at)}
+function actHtml(){const q=(S.actQ||"").toLowerCase().trim(),all=actAll(),l=all.filter(x=>!q||`${x.name} ${x.by} ${x.w}`.toLowerCase().includes(q)).slice(0,300);
+  const fmt=t=>new Date(t).toLocaleString("en-AU",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+  return `<h3>🕘 Activity log</h3><p class="help" style="margin:0 0 10px">Team changes, Cheer/Dance changes, not returning, tryout lists and deleted athletes, newest first. Started ${esc(APP_VERSION)}: changes before this aren't recorded.</p>
+  <input class="in" id="actQ" placeholder="Search athlete, coach or team" value="${esc(S.actQ||"")}" data-keep autocomplete="off" style="margin-bottom:10px">
+  <div class="actl">${l.length?l.map(x=>`<div class="actr"><div><b>${x.gone?esc(x.name):`<button class="actn" data-act="openTeams" data-id="${x.id}">${esc(x.name)}</button>`}</b> ${esc(x.w)}</div><small>${esc(x.by||"?")} · ${fmt(x.at)}</small></div>`).join(""):`<p class="help">${all.length?"No matches.":"Nothing recorded yet."}</p>`}</div>
+  <button class="btn ghost" style="width:100%;margin-top:12px" data-act="closeModal">Close</button>`}
 /* ---------- Practice session: pretend athletes, nothing saved ---------- */
 const isPx=id=>String(id||"").startsWith("px-");
 (function(){
@@ -3352,7 +3395,7 @@ function vHub(){
   const tools=`<div class="hsec hwide"><h3>Tools</h3><div class="htools">
       <button class="tool tmain" data-act="go" data-v="board">▦ Teams board</button><button class="tool" data-act="hubGA">⚡ Group assessments</button><button class="tool" data-act="attExport">⬇ Attendance today</button>${tf27()?`<button class="tool" data-act="tf27Open">🏷 Fix 2027 cheer teams</button>`:""}${fixPlan().length?`<button class="tool" data-act="fixOpen">🧹 Fix duplicates (${fixPlan().length})</button>`:""}<button class="tool" data-act="go" data-v="import">⬆ Import athletes</button>
       <button class="tool" data-act="exportTryBtn">⬇ Export tryouts</button>
-      <button class="tool" data-act="exportCurBtn">⬇ Export current</button><button class="tool" data-act="cleanOpen">🧹 Remove athletes</button>${isDirector()?`<button class="tool" data-act="prOpen">💗 Pink Reveal export</button>`:""}${isDirector()?`<button class="tool" data-act="rollGo">🔁 Season rollover</button>`:""}</div></div>`;
+      <button class="tool" data-act="exportCurBtn">⬇ Export current</button><button class="tool" data-act="cleanOpen">🧹 Remove athletes</button>${isDirector()?`<button class="tool" data-act="prOpen">💗 Pink Reveal export</button><button class="tool" data-act="actOpen">🕘 Activity log</button>`:""}${isDirector()?`<button class="tool" data-act="rollGo">🔁 Season rollover</button>`:""}</div></div>`;
   return `<div class="top"><button class="icon" data-act="go" data-v="home">‹</button><div class="logo" style="font-size:16px">Directors <span>hub</span></div><span style="width:38px"></span></div>
   <div class="hubwrap">${tools}
     <div class="hsec"><h3>Current athletes progress</h3>
@@ -3626,6 +3669,8 @@ const actions={
     const btn=document.getElementById("saveBtn");if(btn){btn.disabled=true;btn.textContent="Saving…"}
     try{const isEdit=S.view==="edit",id=isEdit?S.id:B.newCurId();
       if(S.pendingPhoto){const path=`athletes/${id}/photo.jpg`;d.photoURL=await B.uploadFile(path,S.pendingPhoto.blob);d.photoPath=path}
+      // editing a current athlete's details shouldn't reset them to cheer-only (that hid their dance placements)
+      if(isEdit){const ex=find(id);if(ex&&ex.tryoutType&&ex.tryoutType!=="cheer")d.tryoutType=ex.tryoutType}
       if(isEdit)await B.updateAthlete(id,d);else{d.cnum=nextCnum();d.pcode=genPcode();d.flyerAssess=d.positions.includes("Flyer");await B.createCurrent(id,d)}
       S.cf=null;toast(isEdit?"Saved":"Athlete added ✦");go("profile",{id,tab:isEdit?S.tab:"cassess"})}
     catch(e){toast("Save failed: "+e.message);if(btn){btn.disabled=false;btn.textContent="Try again"}}},
@@ -4157,7 +4202,7 @@ const actions={
     const id=S.qa.ids[S.qa.i];const f=await pickFile("video/*","environment");if(f)uploadVideo(id,f,S.qa.mode==="dance"?"Dance|"+(DANCE_CATS.find(c=>c.id===S.qa.dcat)||{}).name:S.qa.skill);
   },
   export(){if(S.mode==="current"&&S.view!=="hub")exportCur();else exportCsv()},
-  exportCurBtn(){exportCur()},exportTryBtn(){exportCsv()},prAth(){closeModal();prAthletes()},prAthNew(){prAthletes('try')},prTeams(){prTeams()},prOpen(){prOpen()},
+  exportCurBtn(){exportCur()},exportTryBtn(){exportCsv()},prAth(){closeModal();prAthletes()},prAthNew(){prAthletes('try')},prTeams(){prTeams()},prOpen(){prOpen()},actOpen(){S.actQ="";openModal(actHtml(),{cls:"wide"})},
   rollGo(){go("rollover")},
   async rollRun(){if(!isDirector())return;if(!await ask("Roll over to the new season? This moves athletes with a final 2027 team. It can't be undone.","Roll over","ROLLOVER"))return;runRollover()},
   async forgot(){const e=(document.getElementById("l-email").value||"").trim();if(!e){toast("Type your email above first, then tap Forgot password");return}
@@ -4316,6 +4361,9 @@ document.addEventListener("input",e=>{
     const val=document.getElementById("vc-val"),lb=document.getElementById("vc-lbl"),sv=document.getElementById("vc-save");
     if(val)val.innerHTML=v.toFixed(1)+"<small> / 5</small>";if(lb){lb.textContent=techLabel(v);lb.className="vclbl t-"+techCls(v)}if(sv&&S.vc.file)sv.textContent="Save video + score"}
   if(e.target.id==="f-dob"){const d=e.target.value;const el=document.getElementById("f-div");if(el)el.textContent=d?`${ageTxt(d)} · ${groupsMainAge(divAge(d),document.getElementById("saveBtn")&&document.getElementById("saveBtn").dataset.act==="saveCur"?["cheer"]:["cheer","dance"]).join(" / ")}`:"–"}
+});
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.id==="actQ"){S.actQ=t.value;const m=document.querySelector("#modal .mbox");if(m){const pos=t.selectionStart;m.innerHTML=actHtml();const ni=document.getElementById("actQ");if(ni){ni.focus();try{ni.setSelectionRange(pos,pos)}catch(e){}}}return}
 });
 document.addEventListener("input",e=>{if(e.target.id==="nsQ"&&S.ns){S.ns.q=e.target.value;const l=document.getElementById("nsList");if(l)l.innerHTML=nsList()}});
 document.addEventListener("change",e=>{const ds=e.target.dataset||{};
