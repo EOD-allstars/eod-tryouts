@@ -862,6 +862,7 @@ input[type=date].in{min-height:46px;min-width:0;-webkit-appearance:none;appearan
 .rleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--mut);margin:0 0 12px}.rleg span{display:inline-flex;align-items:center;gap:5px}
 .tlh{position:relative}
 .tlroles{position:absolute;top:7px;right:7px;background:#fff;color:var(--ink);border-radius:8px;padding:4px 8px;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.tlbtns{position:absolute;top:7px;right:7px;display:flex;gap:6px}.tlbtns .tlroles{position:static}.tlren{opacity:.85}
 .tlroles:hover{background:var(--pinkbox)}
 .mbox.wide{max-width:640px!important;width:calc(100% - 24px)!important}
 .rtwrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px}
@@ -1176,7 +1177,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v99";
+const APP_VERSION="v100";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -1546,6 +1547,13 @@ async function tf27Athlete(a){const pc=(a.placement||{}).cheer;if(!pc)return fal
       else if(!(k in nt))nt[k]=v});
     if(!ch)return false;await B.updateAthlete(a.id,{placement:{...(a.placement||{}),cheer:{...pc,teams:nt}}});return true}
   if(pc.team in TF27_MAP){const nn=TF27_MAP[pc.team];await B.updateAthlete(a.id,{placement:{...(a.placement||{}),cheer:nn?{...pc,team:nn}:{}}});return true}
+  return false}
+// move one athlete's 2027 team entry from one team name to another (roles, styles and final ticks go with it)
+async function renAthlete(a,d,from,to){const pc=(a.placement||{})[d];if(!pc)return false;
+  if(pc.teams){let ch=false;const nt={};
+    Object.entries(pc.teams).forEach(([k,v])=>{if(v&&v.team===from){ch=true;const nk=tkey(to);nt[nk]={...(nt[nk]||{}),...v,team:to}}else if(!(k in nt))nt[k]=v});
+    if(!ch)return false;await B.updateAthlete(a.id,{placement:{...(a.placement||{}),[d]:{...pc,teams:nt}}});return true}
+  if(pc.team===from){await B.updateAthlete(a.id,{placement:{...(a.placement||{}),[d]:{...pc,team:to}}});return true}
   return false}
 async function fixMerge(srcId,dstId){
   const SKIP=new Set(["id","cnum","num","pcode","revealId","first","last","dob","tryoutType","created","createdAt","createdBy","updatedAt","videos","photoURL","photoPath","px","curDisc","doesDance","tier","plSt","plDiv"]);
@@ -3034,7 +3042,7 @@ function boardPlace(src,tab){
     let h=`<h3 class="bsh">${d==="cheer"?"Cheer":"Dance"} teams</h3>${d==="dance"?roleLegend("dance"):""}`;
     if(!cols.length&&!unsug.length)return "";
     h+=`<div class="tlwrap"><div class="tlcols">`+cols.map(t=>{const list=(rows[t.name]||[]).sort(d==="cheer"?teamSort:posSort),f=list.filter(x=>x.fin).length,fly=list.filter(isTeamFlyer).length;
-      return `<div class="tlcol"><div class="tlh">${isDirector()&&list.length?`<button class="tlroles" data-act="rolesOpen" data-team="${esc(t.name)}" data-d="${d}" aria-label="Assign ${d==="dance"?"styles":"roles"} for ${esc(t.name)}">${d==="dance"?"Styles":"Roles"}</button>`:""}<small>${esc(t.tier)}</small><b>${esc(t.name)}</b>${d==="cheer"?stuntLine(list.length,fly):""}${d==="cheer"?"":`<div class="tcnt"><em>${list.length}</em> athlete${list.length===1?"":"s"}</div>`}<span>${f} final${list.filter(x=>x.p.pending).length?` · <b class="pndc">${list.filter(x=>x.p.pending).length} pending</b>`:""}</span></div>
+      return `<div class="tlcol"><div class="tlh">${isDirector()&&list.length?`<span class="tlbtns"><button class="tlroles tlren" data-act="renOpen" data-team="${esc(t.name)}" data-d="${d}" aria-label="Rename ${esc(t.name)}">Rename</button><button class="tlroles" data-act="rolesOpen" data-team="${esc(t.name)}" data-d="${d}" aria-label="Assign ${d==="dance"?"styles":"roles"} for ${esc(t.name)}">${d==="dance"?"Styles":"Roles"}</button></span>`:""}<small>${esc(t.tier)}</small><b>${esc(t.name)}</b>${d==="cheer"?stuntLine(list.length,fly):""}${d==="cheer"?"":`<div class="tcnt"><em>${list.length}</em> athlete${list.length===1?"":"s"}</div>`}<span>${f} final${list.filter(x=>x.p.pending).length?` · <b class="pndc">${list.filter(x=>x.p.pending).length} pending</b>`:""}</span></div>
         ${list.map(x=>{const mt=d==="cheer"?multiTeams(x.a,d,t.name):"",meta=roleBadges(x.a,x.p,d)+(tagNew&&!isCur(x.a)?`<i class="nw">new</i>`:"")+(x.fin?`<i class="ok">✓</i>`:"");
           return `<div class="tln ${d==="cheer"&&isTeamFlyer(x)?"fly":""} ${x.fin?"fin":""} ${x.p.pending?"pnd":""} ${mt?"hasmt":""}" ${x.p.pending&&x.p.pendNote?`title="${esc(x.p.pendNote)}"`:""}><button class="tlnb" data-act="openTeams" data-id="${x.a.id}"><span class="tnm">${esc(fullName(x.a))}${meta?` ${meta}`:""}</span></button>${mt}${isDirector()?`<button class="tlpd ${x.p.pending?"on":""}" data-act="tPend" data-id="${x.a.id}" data-d="${d}" data-k="${x.p.key}" aria-label="${x.p.pending?"Take off pending":"Mark as pending"}" title="${x.p.pending?"Take off pending":"Mark as pending"}">⏳</button><button class="tlx" data-act="tlRemove" data-id="${x.a.id}" data-d="${d}" data-k="${x.p.key}" aria-label="Remove ${esc(fullName(x.a))} from ${esc(t.name)}">✕</button>`:""}</div>`}).join("")||`<p class="help" style="margin:6px 8px">No athletes</p>`}
         ${isDirector()&&teamInfo(t.name)?`<div class="tladdw"><input class="tladd" data-addteam="${esc(t.name)}" placeholder="＋ Add athlete" autocomplete="off" aria-label="Add an athlete to ${esc(t.name)}"><div class="tlsug" hidden></div></div>`:""}
@@ -3654,6 +3662,31 @@ const actions={
   tvClose(){const box=document.getElementById("tvPlayer");if(box){freeVids(box);box.innerHTML=""}},
   sessAll(el){S.sessAll=!!el.dataset.v;render()},
   hubSec(el){S.hubOpen=S.hubOpen||{};S.hubOpen[el.dataset.v]=!S.hubOpen[el.dataset.v];render()},
+  renOpen(el){if(!isDirector())return;const old=el.dataset.team,d=el.dataset.d||"cheer",tiers=TIERS[d];
+    // details come from the 2027 list, or from the 2026 list for a team that isn't running in 2027 (e.g. Savage Katz)
+    const inList=tiers.find(t=>t.teams.some(x=>x.name===old))||(d==="dance"?CUR_DANCE:CUR_CHEER).find(t=>t.teams.some(x=>x.name===old)),cur=inList?inList.teams.find(x=>x.name===old):null;
+    const n=(placedTeams(allAth().filter(a=>!a.px),d)[old]||[]).length;
+    openModal(`<h3>Rename ${esc(old)}</h3><p class="help">All ${n} athlete${n===1?"":"s"} on this 2027 ${d} team move to the new name. Their roles, ${d==="dance"?"styles":"flyer spots"} and final ticks stay with them.</p>
+      <label for="ren-n">New team name</label><input class="in" id="ren-n" value="" placeholder="e.g. Kitty Krew" style="width:100%" autofocus>
+      <label for="ren-t" style="margin-top:10px">Group</label><select class="in" id="ren-t" style="width:100%">${tiers.map(t=>`<option value="${t.id}" ${(inList?inList.id===t.id:t.id===tiers[0].id)?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div><label for="ren-l">Level</label><input class="in" id="ren-l" value="${esc(cur?cur.sub:"")}" placeholder="e.g. Junior 1" style="width:100%"></div>
+      <div><label for="ren-a">Age group</label><select class="in" id="ren-a" style="width:100%"><option value="">Any age</option>${AGE_GROUPS.map(g=>`<option ${cur&&cur.div===g?"selected":""}>${g}</option>`).join("")}</select></div></div>
+      <div style="display:grid;gap:8px;margin-top:16px"><button class="btn" data-act="renGo" data-team="${esc(old)}" data-d="${d}">Rename team</button><button class="btn ghost" data-act="closeModal">Cancel</button></div>`)},
+  async renGo(el){const old=el.dataset.team,d=el.dataset.d||"cheer",nn=(document.getElementById("ren-n").value||"").trim().replace(/\s+/g," ");
+    if(!nn){toast("Type the new team name");return}if(nn===old){closeModal();return}
+    const tid=document.getElementById("ren-t").value,sub=document.getElementById("ren-l").value.trim(),div=document.getElementById("ren-a").value;
+    const exists=TIERS[d].some(t=>t.teams.some(x=>x.name.toLowerCase()===nn.toLowerCase()));
+    if(exists&&!await ask(`${nn} is already a team. Move everyone from ${old} into ${nn}?`,"Move them"))return;
+    closeModal();
+    try{const tiers=TIERS[d].map(t=>({...t,teams:t.teams.filter(x=>x.name!==old).map(x=>({...x}))}));
+      if(!exists){const t=tiers.find(x=>x.id===tid)||tiers[0];const at=TIERS[d].find(x=>x.id===t.id).teams.findIndex(x=>x.name===old);
+        const row={name:nn,sub,div};if(at>=0)t.teams.splice(at,0,row);else t.teams.push(row)}
+      const target=exists?TIERS[d].flatMap(t=>t.teams).find(x=>x.name.toLowerCase()===nn.toLowerCase()).name:nn;
+      await B.saveSettings(d==="dance"?{danceTeams:tiersToStore(tiers)}:{cheerTeams:tiersToStore(tiers)});
+      let n=0;for(const a of allAth().filter(a=>!a.px)){if(await renAthlete(a,d,old,target))n++}
+      const sel=bSelOn();if(sel.includes(old)){S.bSel=sel.map(x=>x===old?target:x);try{localStorage.setItem("eodth_bsel",JSON.stringify(S.bSel))}catch(e){}}
+      toast(`${old} is now ${target} ✓ ${n} athlete${n===1?"":"s"} moved`)}catch(e){toast("Couldn't finish: "+e.message)}
+    render()},
   rolesOpen(el){if(!isDirector())return;openModal(rolesHtml(el.dataset.team,el.dataset.d||"cheer"),{cls:"wide"})},
   async rolesSave(el){const rows=[...document.querySelectorAll(".rtab tr[data-rid]")];let n=0,fail=0;
     const d=el.dataset.d||"cheer";
