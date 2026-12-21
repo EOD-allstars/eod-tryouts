@@ -917,6 +917,7 @@ input[type=date].in{min-height:46px;min-width:0;-webkit-appearance:none;appearan
 .bdisc button.on{background:var(--pink);color:#fff}
 .tpick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .tpick .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.spick .chip{font-weight:800}.spick .chip.on{background:#c84c96;border-color:#c84c96;color:#fff}
 .tstab tr.flyrow td{background:#eefaf2}.tstab tr.flyrow td.nm{background:#e2f6e9}
 .tsc{display:flex;align-items:center;justify-content:center;gap:3px;min-width:84px}
 .tsv{font-size:12px;background:#fff;border:1.5px solid var(--pink);border-radius:7px;padding:1px 5px;font-weight:800;color:var(--pink2)}
@@ -1177,7 +1178,7 @@ const DEFAULT_SETTINGS = {
   counter: 0
 };
 
-const APP_VERSION="v100";
+const APP_VERSION="v102";
 const DEMO = !FIREBASE_CONFIG.apiKey;
 const CHEER_LEVELS=["No experience","Novice","Level 1","Level 2","Level 3","Level 4","Level 5","Level 6","Level 7"];
 const POSITIONS=["Flyer","Back spot","Main base","Secondary base","N/A"];
@@ -2977,7 +2978,9 @@ function teamMax(name){return discMax(teamInfo(name))}
 function divFor(age){return AGE_GROUPS.find(g=>age<=DIVMAX[g])||"Open"}
 function agesOut(a){if(!a||!a.dob)return [];const age=divAge(a.dob);return (a.curTeams||[]).filter(t=>{const m=curTeamMax(t.team);return m!=null&&age>m}).map(t=>t.team)}
 function sugSelect(a,d="cheer"){if(!isDirector()||!discsOf(a).includes(d))return "";const cur=plist(a,d).map(e=>e.team);
-  return `<select class="sugsel" data-sug="${a.id}" data-d="${d}" aria-label="Suggest a 2027 ${d} team for ${esc(a.first||"")}"><option value="">＋ Suggest</option>${TIERS[d].map(t=>{const ts=t.teams.filter(x=>!a.dob||teamOk(a,d,x)||cur.includes(x.name));return ts.length?`<optgroup label="${esc(t.name)}">${ts.map(x=>`<option value="${t.id}|${esc(x.name)}" ${cur.includes(x.name)?"disabled":""}>${cur.includes(x.name)?"✓ ":""}${esc(x.name)}${x.sub?` · ${esc(x.sub)}`:""}</option>`).join("")}</optgroup>`:""}).join("")}<option value="__notret">✕ Not returning next season</option></select>`}
+  return `<select class="sugsel" data-sug="${a.id}" data-d="${d}" aria-label="Suggest a 2027 ${d} team for ${esc(a.first||"")}"><option value="">＋ Suggest</option>${TIERS[d].map(t=>{const ts=t.teams.filter(x=>!a.dob||teamOk(a,d,x)||cur.includes(x.name));return ts.length?`<optgroup label="${esc(t.name)}">${ts.map(x=>`<option value="${t.id}|${esc(x.name)}" ${cur.includes(x.name)?"disabled":""}>${cur.includes(x.name)?"✓ ":""}${esc(x.name)}${x.sub?` · ${esc(x.sub)}`:""}</option>`).join("")}</optgroup>`:""}).join("")}${(()=>{const out=a.dob?TIERS[d].map(t=>({t,ts:t.teams.filter(x=>!teamOk(a,d,x)&&!cur.includes(x.name))})).filter(x=>x.ts.length):[];
+    // teams outside the age rules still show, at the bottom, so a coach can place an athlete on purpose
+    return out.length?`<optgroup label="Outside age rules">${out.flatMap(({t,ts})=>ts.map(x=>`<option value="${t.id}|${esc(x.name)}">${esc(x.name)}${x.sub?` · ${esc(x.sub)}`:""} (${aAge(a)!=null?"age "+aAge(a):"age"})</option>`)).join("")}</optgroup>`:""})()}<option value="__notret">✕ Not returning next season</option></select>`}
 async function addSuggestion(a,d,tierId,name){const list=plist(a,d),k=tkey(name);if(list.some(e=>e.key===k))return;
   const tm=((TIERS[d].find(t=>t.id===tierId)||{teams:[]}).teams.find(x=>x.name===name))||{};
   const ne={key:k,tier:tierId,team:name,sub:tm.sub||"",by:coachName(),at:Date.now(),approvals:{}},extra={};
@@ -3027,9 +3030,15 @@ function posSelect(a){const p=primaryPos(a);
   return `<select class="possel ${p==="Flyer"?"fly":""}" data-pos="${a.id}" aria-label="Position for ${esc(a.first||"")}"><option value="">Position…</option>${CUR_POS.map(x=>`<option value="${x}" ${p===x?"selected":""}>${x}</option>`).join("")}${p==="Base"?`<option value="Base" selected>Base (pick one)</option>`:""}</select>`}
 function teamLevel(name){const ti=teamInfo(name);if(!ti)return null;const s=(ti.sub||"")+" "+name;if(/novice/i.test(s))return NOVICE;const m=s.match(/(\d)/);return m?+m[1]:null}
 function placedTeams(src,d){const rows={};src.forEach(a=>discsOf(a).forEach(dd=>{if(dd!==d)return;plist(a,d).forEach(p=>{(rows[p.team]=rows[p.team]||[]).push({a,p,fin:isFinal(p)})})}));return rows}
+// dance board: show all teams, jazz & lyrical teams, or hip hop teams only
+function isHHTeam(n){const ti=teamInfo(n);return /hip ?hop/i.test((ti&&ti.sub)||"")||/krew|notorious|mafia|pink ladies|clique|kitties/i.test(n)}
+function bStyleOn(){if(S.bStyle==null){try{S.bStyle=localStorage.getItem("eodth_bstyle")||""}catch(e){S.bStyle=""}}return S.bStyle}
+function styleOk(n){const f=bStyleOn();return !f||(f==="hh"?isHHTeam(n):!isHHTeam(n))}
+function stylePicker(){const f=bStyleOn(),b=(v,l)=>`<button class="chip ${f===v?"on":""}" data-act="bStyle" data-v="${v}" aria-pressed="${f===v}">${l}</button>`;
+  return `<div class="tpick spick" role="group" aria-label="Show dance teams by style">${b("","All dance teams")}${b("jl","Jazz &amp; lyrical teams")}${b("hh","Hip hop teams")}</div>`}
 function bSelOn(){return S.bSel||(S.bSel=(()=>{try{return JSON.parse(localStorage.getItem("eodth_bsel")||"[]")}catch(e){return []}})())}
 function teamPicker(src){const d=bDisc(),rows=placedTeams(src,d);
-  const names=[...TIERS[d].flatMap(t=>t.teams.map(x=>x.name)).filter(n=>rows[n]),...Object.keys(rows).filter(n=>!TIERS[d].some(t=>t.teams.some(x=>x.name===n)))];
+  const names=[...TIERS[d].flatMap(t=>t.teams.map(x=>x.name)).filter(n=>rows[n]),...Object.keys(rows).filter(n=>!TIERS[d].some(t=>t.teams.some(x=>x.name===n)))].filter(n=>d!=="dance"||styleOk(n));
   if(names.length<2)return "";const sel=bSelOn().filter(n=>names.includes(n));
   return `<div class="tpick" role="group" aria-label="Show teams"><button class="chip ${sel.length?"":"on"}" data-act="bSel" data-v="">All teams</button>${names.map(n=>`<button class="chip ${sel.includes(n)?"on":""}" data-act="bSel" data-v="${esc(n)}" aria-pressed="${sel.includes(n)}">${esc(n)} <b>${rows[n].length}</b></button>`).join("")}</div>`}
 function boardPlace(src,tab){
@@ -3038,7 +3047,8 @@ function boardPlace(src,tab){
     const rows=placedTeams(src.filter(bMatch),d),known=TIERS[d].flatMap(t=>t.teams.map(x=>({...x,tier:t.name})));
     let cols=[...known.filter(t=>rows[t.name]||(S.boardEmpty&&!S.bq)),...Object.keys(rows).filter(n=>!known.some(k=>k.name===n)).map(n=>({name:n,sub:"",tier:"Other"}))];
     const sel=bSelOn();if(sel.length)cols=cols.filter(t=>sel.includes(t.name));
-    const unsug=bSelOn().length?[]:src.filter(a=>!a.notRet&&bMatch(a)&&discsOf(a).includes(d)&&!plist(a,d).length);
+    if(d==="dance")cols=cols.filter(t=>styleOk(t.name));
+    const unsug=(bSelOn().length||(d==="dance"&&bStyleOn()))?[]:src.filter(a=>!a.notRet&&bMatch(a)&&discsOf(a).includes(d)&&!plist(a,d).length);
     let h=`<h3 class="bsh">${d==="cheer"?"Cheer":"Dance"} teams</h3>${d==="dance"?roleLegend("dance"):""}`;
     if(!cols.length&&!unsug.length)return "";
     h+=`<div class="tlwrap"><div class="tlcols">`+cols.map(t=>{const list=(rows[t.name]||[]).sort(d==="cheer"?teamSort:posSort),f=list.filter(x=>x.fin).length,fly=list.filter(isTeamFlyer).length;
@@ -3053,6 +3063,7 @@ function boardPlace(src,tab){
   return `<div class="tltop"><p class="help" style="margin:0">${tab==="new"?"Tryout athletes only. ":""}${bd==="dance"?`Suggested and final 2027 dance teams (✓ = final). Tap a name to open their team selection${isDirector()?", or Styles on a team to set jazz, lyrical and hip hop":""}.`:`Suggested and final 2027 cheer teams (✓ = final). Flyers are green and listed first, then back spots, main bases and secondary bases. Tap a name to open their team selection${isDirector()?", or Roles on a team to assign roles":""}.`}</p>
       <button class="btn tsbtn" data-act="tsGo">👤 Athlete profiles</button></div>
     ${S.bq?"":`<label class="tgl"><input type="checkbox" id="boardEmpty" ${S.boardEmpty?"checked":""}> Show teams with no athletes</label>`}
+    ${bd==="dance"?stylePicker():""}
     ${teamPicker(src)}
     ${body.trim()?(bd==="cheer"?roleLegend():"")+body:`<div class="empty"><b>${S.bq?"No matches":"No placements yet"}</b>${S.bq?"Try a different name.":"Suggest teams from the Current teams tab or an athlete's Team selection."}</div>`}`}
 
@@ -3636,6 +3647,7 @@ const actions={
     try{await setEnt(a,d,k,e.pending?{pending:null}:{pending:true});const nl=plist(a,d).map(x=>x.key===k?{...x,pending:!e.pending||null}:x),t=computeTeam(a,{[d]:nl});if(t!==(a.team||""))await B.updateAthlete(a.id,{team:t});toast(e.pending?`${a.first||"Athlete"} confirmed on ${e.team}`:`${a.first||"Athlete"} is pending on ${e.team}`)}catch(er){toast("Couldn't save: "+er.message)}},
   btab(el){S.btab=el.dataset.v;render()},
   bDisc(el){S.bdisc=el.dataset.v;S.bteam="";try{localStorage.setItem("eodth_bdisc",S.bdisc)}catch(e){}render()},
+  bStyle(el){S.bStyle=el.dataset.v||"";try{localStorage.setItem("eodth_bstyle",S.bStyle)}catch(e){}render()},
   bSel(el){const v=el.dataset.v;let l=bSelOn().slice();if(!v)l=[];else l=l.includes(v)?l.filter(x=>x!==v):[...l,v];S.bSel=l;try{localStorage.setItem("eodth_bsel",JSON.stringify(l))}catch(e){}render()},
   tsGo(){go("tstats")},
   rtTab(el){const k=el.dataset.v;document.querySelectorAll("#modal .rttabs button").forEach(b=>b.classList.toggle("on",b===el));
